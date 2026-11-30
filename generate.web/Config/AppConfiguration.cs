@@ -36,14 +36,12 @@ namespace generate.web.Config
     public static class AppConfiguration
     {
 
-        private static IConfigurationRoot Configuration;
-
         public static void ConfigureCoreServices(IServiceCollection services)
         {
             // Utilities
             services.AddScoped<IFileSystem, FileSystem>();
             services.AddScoped<IHangfireHelper, HangfireHelper>();
-            services.AddScoped<RestClient, RestClient>();
+            services.AddScoped<RestClient>(_ => new RestClient());
             services.AddScoped<IZipFileHelper, ZipFileHelper>();
 
             // Test Data

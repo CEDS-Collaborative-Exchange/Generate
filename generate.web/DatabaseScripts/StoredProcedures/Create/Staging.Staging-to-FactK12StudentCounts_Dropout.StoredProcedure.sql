@@ -9,11 +9,18 @@ NOTE: This Stored Procedure processes files: 032
 ************************************************************************/
 CREATE PROCEDURE [Staging].[Staging-to-FactK12StudentCounts_Dropout]
 	@SchoolYear SMALLINT
+	, @StudentIdentifierState VARCHAR(100) = NULL
+	, @DebugMode BIT = 0
 AS
 
 BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from interfering with SELECT statements.
 	SET NOCOUNT ON;
+
+	IF @DebugMode = 1 AND ISNULL(@StudentIdentifierState, '') = ''
+	BEGIN
+		THROW 50000, 'StudentIdentifierState is required when DebugMode is enabled.', 1;
+	END
 
 	-- Drop temp tables.  This allows for running the procedure as a script while debugging
 		IF OBJECT_ID(N'tempdb..#vwRaces') IS NOT NULL DROP TABLE #vwRaces
@@ -126,7 +133,7 @@ BEGIN
 			, SchoolIdentifierSea
 			, EnglishLearnerStatus
 			, EnglishLearner_StatusStartDate
-			, EnglishLearner_StatusEndDate
+			, EnglishLearner_StatusExitDate
 			, SchoolYear
 		INTO #tempELStatus
 		FROM Staging.PersonStatus
@@ -134,7 +141,7 @@ BEGIN
 
 	-- Create Index for #tempELStatus 
 		CREATE INDEX IX_tempELStatus 
-			ON #tempELStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Englishlearner_StatusStartDate, EnglishLearner_StatusEndDate)
+			ON #tempELStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Englishlearner_StatusStartDate, EnglishLearner_StatusExitDate)
 
 	--Pull the IDEA Status into a temp table
 		SELECT DISTINCT 
@@ -142,8 +149,8 @@ BEGIN
 			, LeaIdentifierSeaAccountability
 			, SchoolIdentifierSea
 			, IdeaIndicator
-			, ProgramParticipationBeginDate
-			, ProgramParticipationEndDate
+			, ProgramParticipationStartDate
+			, ProgramParticipationExitDate
 			, SchoolYear
 		INTO #tempIdeaStatus
 		FROM Staging.ProgramParticipationSpecialEducation
@@ -151,7 +158,7 @@ BEGIN
 
 	-- Create Index for #tempIdeaStatus 
 		CREATE INDEX IX_tempIdeaStatus 
-			ON #tempIdeaStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, ProgramParticipationBeginDate, ProgramParticipationEndDate)
+			ON #tempIdeaStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, ProgramParticipationStartDate, ProgramParticipationExitDate)
 
 	--Pull the Disability Status into a temp table
 		SELECT DISTINCT 
@@ -161,7 +168,7 @@ BEGIN
 			, DisabilityStatus
 			, Section504Status
 			, Disability_StatusStartDate
-			, Disability_StatusEndDate
+			, Disability_StatusExitDate
 			, SchoolYear
 		INTO #tempDisabilityStatus
 		FROM Staging.Disability
@@ -169,7 +176,7 @@ BEGIN
 
 	-- Create Index for #tempIdeaStatus 
 		CREATE INDEX IX_tempDisabilityStatus 
-			ON #tempDisabilityStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Disability_StatusStartDate, Disability_StatusEndDate)
+			ON #tempDisabilityStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Disability_StatusStartDate, Disability_StatusExitDate)
 
 	--Pull the Migrant Status into a temp table
 		SELECT DISTINCT 
@@ -178,7 +185,7 @@ BEGIN
 			, SchoolIdentifierSea
 			, MigrantStatus
 			, Migrant_StatusStartDate
-			, Migrant_StatusEndDate
+			, Migrant_StatusExitDate
 			, SchoolYear
 		INTO #tempMigrantStatus
 		FROM Staging.PersonStatus
@@ -186,7 +193,7 @@ BEGIN
 
 	-- Create Index for #tempMigrantStatus 
 		CREATE INDEX IX_tempMigrantStatus 
-			ON #tempMigrantStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Migrant_StatusStartDate, Migrant_StatusEndDate)
+			ON #tempMigrantStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Migrant_StatusStartDate, Migrant_StatusExitDate)
 
 	--Pull the Homeless Status into a temp table
 		SELECT DISTINCT 
@@ -195,7 +202,7 @@ BEGIN
 			, SchoolIdentifierSea
 			, HomelessnessStatus
 			, Homelessness_StatusStartDate
-			, Homelessness_StatusEndDate
+			, Homelessness_StatusExitDate
 			, SchoolYear
 		INTO #tempHomelessStatus
 		FROM Staging.PersonStatus
@@ -203,7 +210,7 @@ BEGIN
 
 	-- Create Index for #tempHomelessStatus
 		CREATE INDEX IX_tempHomelessStatus 
-			ON #tempHomelessStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Homelessness_StatusStartDate, Homelessness_StatusEndDate)
+			ON #tempHomelessStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Homelessness_StatusStartDate, Homelessness_StatusExitDate)
 
 	--Pull the Economic Disadvantage Status into a temp table
 		SELECT DISTINCT 
@@ -212,7 +219,7 @@ BEGIN
 			, SchoolIdentifierSea
 			, EconomicDisadvantageStatus
 			, EconomicDisadvantage_StatusStartDate
-			, EconomicDisadvantage_StatusEndDate
+			, EconomicDisadvantage_StatusExitDate
 			, SchoolYear
 		INTO #tempEcoDisStatus
 		FROM Staging.PersonStatus
@@ -220,17 +227,12 @@ BEGIN
 
 	-- Create Index for #tempEcoDisStatus
 		CREATE INDEX IX_tempEcoDisStatus 
-			ON #tempEcoDisStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, EconomicDisadvantage_StatusStartDate, EconomicDisadvantage_StatusEndDate)
+			ON #tempEcoDisStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, EconomicDisadvantage_StatusStartDate, EconomicDisadvantage_StatusExitDate)
 
-		--Set the correct Fact Type
+	--Set the correct Fact Type
 		SELECT @FactTypeId = DimFactTypeId 
 		FROM rds.DimFactTypes
 		WHERE FactTypeCode = 'dropout'	--DimFactTypeId = 7
-
-		--Clear the Fact table of the data about to be migrated  
-		DELETE RDS.FactK12StudentCounts
-		WHERE SchoolYearId = @SchoolYearId 
-			AND FactTypeId = @FactTypeId
 
 		IF OBJECT_ID('tempdb..#Facts') IS NOT NULL 
 			DROP TABLE #Facts
@@ -335,7 +337,7 @@ BEGIN
 			AND ske.StudentIdentifierState = hmStatus.StudentIdentifierState
 			AND ISNULL(ske.LeaIdentifierSeaAccountability, '') = ISNULL(hmStatus.LeaIdentifierSeaAccountability, '')
 			AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(hmStatus.SchoolIdentifierSea, '')
-			AND ((hmStatus.Homelessness_StatusStartDate <= ske.EnrollmentEntryDate and isnull(hmStatus.Homelessness_StatusEndDate, @SYEndDate) > ske.EnrollmentEntryDate)
+			AND ((hmStatus.Homelessness_StatusStartDate <= ske.EnrollmentEntryDate and isnull(hmStatus.Homelessness_StatusExitDate, @SYEndDate) > ske.EnrollmentEntryDate)
 				or (hmStatus.Homelessness_StatusStartDate > ske.EnrollmentEntryDate and hmStatus.Homelessness_StatusStartDate < isnull(ske.EnrollmentExitDate, @SYEndDate)))
 	--idea disability status
 		LEFT JOIN #tempIdeaStatus idea
@@ -343,15 +345,15 @@ BEGIN
 			AND ske.StudentIdentifierState = idea.StudentIdentifierState
 			AND ISNULL(ske.LeaIdentifierSeaAccountability, '') = ISNULL(idea.LeaIdentifierSeaAccountability, '')
 			AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(idea.SchoolIdentifierSea, '')
-			AND ((idea.ProgramParticipationBeginDate <= ske.EnrollmentEntryDate and isnull(idea.ProgramParticipationEndDate, @SYEndDate) > ske.EnrollmentEntryDate)
-				or (idea.ProgramParticipationBeginDate > ske.EnrollmentEntryDate and idea.ProgramParticipationBeginDate < isnull(ske.EnrollmentExitDate, @SYEndDate)))
+			AND ((idea.ProgramParticipationStartDate <= ske.EnrollmentEntryDate and isnull(idea.ProgramParticipationExitDate, @SYEndDate) > ske.EnrollmentEntryDate)
+				or (idea.ProgramParticipationStartDate > ske.EnrollmentEntryDate and idea.ProgramParticipationStartDate < isnull(ske.EnrollmentExitDate, @SYEndDate)))
 	--504 disability status
 		LEFT JOIN #tempDisabilityStatus disab
 			ON ske.SchoolYear = disab.SchoolYear		
 			AND ske.StudentIdentifierState = disab.StudentIdentifierState
 			AND ISNULL(ske.LeaIdentifierSeaAccountability, '') = ISNULL(disab.LeaIdentifierSeaAccountability, '')
 			AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(disab.SchoolIdentifierSea, '')
-			AND ((disab.Disability_StatusStartDate <= ske.EnrollmentEntryDate and isnull(disab.Disability_StatusEndDate, @SYEndDate) > ske.EnrollmentEntryDate)
+			AND ((disab.Disability_StatusStartDate <= ske.EnrollmentEntryDate and isnull(disab.Disability_StatusExitDate, @SYEndDate) > ske.EnrollmentEntryDate)
 				or (disab.Disability_StatusStartDate > ske.EnrollmentEntryDate and disab.Disability_StatusStartDate < isnull(ske.EnrollmentExitDate, @SYEndDate)))
 	--economic disadvantage
 		LEFT JOIN #tempEcoDisStatus ecoDis
@@ -359,7 +361,7 @@ BEGIN
 			AND ske.StudentIdentifierState = ecoDis.StudentIdentifierState
 			AND ISNULL(ske.LeaIdentifierSeaAccountability, '') = ISNULL(ecoDis.LeaIdentifierSeaAccountability, '') 
 			AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(ecoDis.SchoolIdentifierSea, '')
-			AND ((ecoDis.EconomicDisadvantage_StatusStartDate <= ske.EnrollmentEntryDate and isnull(ecoDis.EconomicDisadvantage_StatusEndDate, @SYEndDate) > ske.EnrollmentEntryDate)
+			AND ((ecoDis.EconomicDisadvantage_StatusStartDate <= ske.EnrollmentEntryDate and isnull(ecoDis.EconomicDisadvantage_StatusExitDate, @SYEndDate) > ske.EnrollmentEntryDate)
 				or (ecoDis.EconomicDisadvantage_StatusStartDate > ske.EnrollmentEntryDate and ecoDis.EconomicDisadvantage_StatusStartDate < isnull(ske.EnrollmentExitDate, @SYEndDate)))
 	--english learner
 		LEFT JOIN #tempELStatus el 
@@ -367,7 +369,7 @@ BEGIN
 			AND ske.StudentIdentifierState = el.StudentIdentifierState
 			AND ISNULL(ske.LeaIdentifierSeaAccountability, '') = ISNULL(el.LeaIdentifierSeaAccountability, '') 
 			AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(el.SchoolIdentifierSea, '')
-			AND ((el.EnglishLearner_StatusStartDate <= ske.EnrollmentEntryDate and isnull(el.EnglishLearner_StatusEndDate, @SYEndDate) > ske.EnrollmentEntryDate)
+			AND ((el.EnglishLearner_StatusStartDate <= ske.EnrollmentEntryDate and isnull(el.EnglishLearner_StatusExitDate, @SYEndDate) > ske.EnrollmentEntryDate)
 				or (el.EnglishLearner_StatusStartDate > ske.EnrollmentEntryDate and el.EnglishLearner_StatusStartDate < isnull(ske.EnrollmentExitDate, @SYEndDate)))
 	--migratory status	
 		LEFT JOIN #tempMigrantStatus migrant
@@ -375,7 +377,7 @@ BEGIN
 			AND ske.StudentIdentifierState = migrant.StudentIdentifierState
 			AND ISNULL(ske.LeaIdentifierSeaAccountability, '') = ISNULL(migrant.LeaIdentifierSeaAccountability, '')
 			AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(migrant.SchoolIdentifierSea, '')
-			AND ((migrant.Migrant_StatusStartDate <= ske.EnrollmentEntryDate and isnull(migrant.Migrant_StatusEndDate, @SYEndDate) > ske.EnrollmentEntryDate)
+			AND ((migrant.Migrant_StatusStartDate <= ske.EnrollmentEntryDate and isnull(migrant.Migrant_StatusExitDate, @SYEndDate) > ske.EnrollmentEntryDate)
 				or (migrant.Migrant_StatusStartDate > ske.EnrollmentEntryDate and migrant.Migrant_StatusStartDate < isnull(ske.EnrollmentExitDate, @SYEndDate)))
 	--race	
 		LEFT JOIN RDS.vwUnduplicatedRaceMap spr 
@@ -424,6 +426,63 @@ BEGIN
 					ELSE 'Missing'
 				END
 		WHERE ske.ExitOrWithdrawalType = @ExitOrWithdrawalTypeMap
+			AND (@DebugMode = 0 OR (ske.StudentIdentifierState = @StudentIdentifierState AND ske.SchoolYear = @SchoolYear))
+
+		IF @DebugMode = 1
+		BEGIN
+			SELECT
+				@StudentIdentifierState AS StudentIdentifierState
+				, ske.Id AS K12EnrollmentStagingId
+				, CASE WHEN ske.Id IS NULL THEN 0 ELSE 1 END AS FoundInK12Enrollment
+				, CASE WHEN EXISTS (SELECT 1 FROM #Facts f WHERE f.StagingId = ske.Id) THEN 1 ELSE 0 END AS MadeItIntoFacts
+				, CASE
+					WHEN ske.Id IS NULL THEN 'Staging.K12Enrollment'
+					WHEN NOT EXISTS (SELECT 1 FROM RDS.DimSchoolYears rsy WHERE ske.SchoolYear = rsy.SchoolYear) THEN 'JOIN RDS.DimSchoolYears'
+					WHEN ske.EnrollmentEntryDate IS NULL OR NOT EXISTS (
+						SELECT 1
+						FROM RDS.DimSeas rds
+						WHERE ske.EnrollmentEntryDate BETWEEN rds.RecordStartDateTime AND ISNULL(rds.RecordEndDateTime, @SYEndDate)
+					) THEN 'JOIN RDS.DimSeas'
+					WHEN NOT EXISTS (
+						SELECT 1
+						FROM RDS.vwDimK12Demographics rdkd
+						WHERE ske.SchoolYear = rdkd.SchoolYear
+							AND ISNULL(ske.Sex, 'MISSING') = ISNULL(rdkd.SexMap, rdkd.SexCode)
+					) THEN 'JOIN RDS.vwDimK12Demographics'
+					WHEN ISNULL(ske.ExitOrWithdrawalType, '') <> ISNULL(@ExitOrWithdrawalTypeMap, '') THEN 'WHERE ExitOrWithdrawalType'
+					WHEN NOT EXISTS (SELECT 1 FROM #Facts f WHERE f.StagingId = ske.Id) THEN 'Unknown - all required joins matched but no #Facts row was inserted'
+					ELSE 'Inserted into #Facts'
+				END AS DebugResult
+				, (SELECT COUNT(1) FROM #Facts) AS FactsRowsForStudent
+				, CASE WHEN EXISTS (SELECT 1 FROM RDS.DimSchoolYears rsy WHERE ske.SchoolYear = rsy.SchoolYear) THEN 1 ELSE 0 END AS MatchedDimSchoolYears
+				, CASE WHEN ske.EnrollmentEntryDate IS NOT NULL AND EXISTS (
+					SELECT 1
+					FROM RDS.DimSeas rds
+					WHERE ske.EnrollmentEntryDate BETWEEN rds.RecordStartDateTime AND ISNULL(rds.RecordEndDateTime, @SYEndDate)
+				) THEN 1 ELSE 0 END AS MatchedDimSeas
+				, CASE WHEN EXISTS (
+					SELECT 1
+					FROM RDS.vwDimK12Demographics rdkd
+					WHERE ske.SchoolYear = rdkd.SchoolYear
+						AND ISNULL(ske.Sex, 'MISSING') = ISNULL(rdkd.SexMap, rdkd.SexCode)
+				) THEN 1 ELSE 0 END AS MatchedDimK12Demographics
+				, CASE WHEN ISNULL(ske.ExitOrWithdrawalType, '') = ISNULL(@ExitOrWithdrawalTypeMap, '') THEN 1 ELSE 0 END AS PassedExitOrWithdrawalTypeFilter
+			FROM (SELECT @StudentIdentifierState AS StudentIdentifierState) debugStudent
+			LEFT JOIN Staging.K12Enrollment ske
+				ON ske.StudentIdentifierState = debugStudent.StudentIdentifierState
+				AND ske.SchoolYear = @SchoolYear
+			ORDER BY ske.Id
+
+			RETURN
+		END
+
+	--Clear the Fact table of the data about to be migrated  
+		IF ISNULL(@DebugMode, 0) = 0
+		BEGIN
+			DELETE RDS.FactK12StudentCounts
+			WHERE SchoolYearId = @SchoolYearId
+				AND FactTypeId = @FactTypeId
+		END
 
 	--Final insert into RDS.FactK12StudentCounts table
 		INSERT INTO RDS.FactK12StudentCounts (

@@ -224,7 +224,6 @@ namespace generate.core.Helpers.TestDataHelper
 
         public IdsReferenceData()
         {
-
             // Data
 
             this.RefK12responsibilityTypes = RefK12responsibilityTypeHelper.GetData();
@@ -437,7 +436,6 @@ namespace generate.core.Helpers.TestDataHelper
 
             this.ParaProfessionalId = this.RefK12staffClassifications.Single(c => c.Code == "Paraprofessionals").RefEducationStaffClassificationId;
             this.SpecialEdTeacherId = this.RefK12staffClassifications.Single(c => c.Code == "SpecialEducationTeachers").RefEducationStaffClassificationId;
-           
 
         }
 

@@ -7,11 +7,18 @@ NOTE: This Stored Procedure processes files: 009
 ************************************************************************/
 CREATE PROCEDURE  [Staging].[Staging-to-FactK12StudentCounts_Exiting] 
 	@SchoolYear SMALLINT
+	, @StudentIdentifierState VARCHAR(100) = NULL
+	, @DebugMode BIT = 0
 AS
 
 BEGIN
 	 --SET NOCOUNT ON added to prevent extra result sets from interfering with SELECT statements.
 	SET NOCOUNT ON;
+
+	IF @DebugMode = 1 AND ISNULL(@StudentIdentifierState, '') = ''
+	BEGIN
+		THROW 50000, 'StudentIdentifierState is required when DebugMode is enabled.', 1;
+	END
 
 	-- Drop temp tables.  This allows for running the procedure as a script while debugging
 	IF OBJECT_ID(N'tempdb..#Facts') IS NOT NULL DROP TABLE #Facts
@@ -92,14 +99,10 @@ BEGIN
 
 		CREATE CLUSTERED INDEX ix_tempvwRaces ON #vwRaces (RaceMap);
 
-
+	--Set the correct Fact Type
 		SELECT @FactTypeId = DimFactTypeId 
 		FROM rds.DimFactTypes
 		WHERE FactTypeCode = 'exiting'
-
-		DELETE RDS.FactK12StudentCounts
-		WHERE SchoolYearId = @SchoolYearId 
-			AND FactTypeId = @FactTypeId
 
 		IF OBJECT_ID('tempdb..#Facts') IS NOT NULL 
 			DROP TABLE #Facts
@@ -174,7 +177,7 @@ BEGIN
 			, -1																FosterCareStatusId
 			, -1																ImmigrantStatusId
 			, -1																PrimaryDisabilityTypeId
-			, ISNULL(rds.Get_DimDate(sppse.ProgramParticipationEndDate), -1)	SpecialEducationServicesExitDateId
+			, ISNULL(rds.Get_DimDate(sppse.ProgramParticipationExitDate), -1)	SpecialEducationServicesExitDateId
 			, -1																MigrantStudentQualifyingArrivalDateId
 			, -1																LastQualifyingMoveDateId
 
@@ -185,12 +188,12 @@ BEGIN
 			AND ske.StudentIdentifierState = sppse.StudentIdentifierState
 			AND ISNULL(ske.LeaIdentifierSeaAccountability, '') = ISNULL(sppse.LeaIdentifierSeaAccountability, '') 
 			AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(sppse.SchoolIdentifierSea, '')
-			AND sppse.ProgramParticipationEndDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEndDate)
+			AND sppse.ProgramParticipationExitDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEndDate)
 		JOIN RDS.DimSchoolYears rsy
 			ON ske.SchoolYear = rsy.SchoolYear
 	--sea	
 		JOIN RDS.DimSeas rds
-			ON sppse.ProgramParticipationEndDate BETWEEN rds.RecordStartDateTime AND ISNULL(rds.RecordEndDateTime, @SYEndDate)
+			ON sppse.ProgramParticipationExitDate BETWEEN rds.RecordStartDateTime AND ISNULL(rds.RecordEndDateTime, @SYEndDate)
 	--dimpeople	(rds) - direct join to DimPeople_Current
 		LEFT JOIN RDS.DimPeople_Current rdpc
 			ON ske.StudentIdentifierState = rdpc.K12StudentStudentIdentifierState
@@ -202,15 +205,15 @@ BEGIN
 			AND ISNULL(ske.Sex, 'MISSING') = ISNULL(rdkd.SexMap, rdkd.SexCode)
 	--age	
 		JOIN RDS.DimAges rda
-			ON RDS.Get_Age(ske.Birthdate, IIF(sppse.ProgramParticipationEndDate < @ChildCountDate, @PreviousChildCountDate, @ChildCountDate)) = rda.AgeValue
+			ON RDS.Get_Age(ske.Birthdate, IIF(sppse.ProgramParticipationExitDate < @ChildCountDate, @PreviousChildCountDate, @ChildCountDate)) = rda.AgeValue
 	--lea	
 		LEFT JOIN RDS.DimLeas rdl
 			ON ske.LeaIdentifierSeaAccountability = rdl.LeaIdentifierSea
-			AND sppse.ProgramParticipationEndDate BETWEEN rdl.RecordStartDateTime AND ISNULL(rdl.RecordEndDateTime, @SYEndDate)
+			AND sppse.ProgramParticipationExitDate BETWEEN rdl.RecordStartDateTime AND ISNULL(rdl.RecordEndDateTime, @SYEndDate)
 	--school
 		LEFT JOIN RDS.DimK12Schools rdksch
 			ON ske.SchoolIdentifierSea = rdksch.SchoolIdentifierSea
-			AND sppse.ProgramParticipationEndDate BETWEEN rdksch.RecordStartDateTime AND ISNULL(rdksch.RecordEndDateTime, @SYEndDate)
+			AND sppse.ProgramParticipationExitDate BETWEEN rdksch.RecordStartDateTime AND ISNULL(rdksch.RecordEndDateTime, @SYEndDate)
 	--race
 		LEFT JOIN RDS.vwUnduplicatedRaceMap spr
 			ON ske.SchoolYear = spr.SchoolYear
@@ -225,11 +228,81 @@ BEGIN
 					ELSE 'Missing'
 				END
 				AND rsy.SchoolYear = rdr.SchoolYear
-		WHERE sppse.ProgramParticipationEndDate IS NOT NULL		
+		WHERE sppse.ProgramParticipationExitDate IS NOT NULL		
+			AND (@DebugMode = 0 OR (sppse.StudentIdentifierState = @StudentIdentifierState AND sppse.SchoolYear = @SchoolYear))
+
+		IF @DebugMode = 1
+		BEGIN
+			SELECT
+				@StudentIdentifierState AS StudentIdentifierState
+				, sppse.Id AS ProgramParticipationSpecialEducationStagingId
+				, CASE WHEN sppse.Id IS NULL THEN 0 ELSE 1 END AS FoundInProgramParticipationSpecialEducation
+				, CASE WHEN EXISTS (SELECT 1 FROM #Facts f WHERE f.StagingId = sppse.Id) THEN 1 ELSE 0 END AS MadeItIntoFacts
+				, CASE
+					WHEN sppse.Id IS NULL THEN 'Staging.ProgramParticipationSpecialEducation'
+					WHEN sppse.ProgramParticipationExitDate IS NULL THEN 'WHERE ProgramParticipationExitDate IS NOT NULL'
+					WHEN NOT EXISTS (
+						SELECT 1
+						FROM Staging.K12Enrollment ske
+						WHERE ske.SchoolYear = sppse.SchoolYear
+							AND ske.StudentIdentifierState = sppse.StudentIdentifierState
+							AND ISNULL(ske.LeaIdentifierSeaAccountability, '') = ISNULL(sppse.LeaIdentifierSeaAccountability, '')
+							AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(sppse.SchoolIdentifierSea, '')
+							AND sppse.ProgramParticipationExitDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEndDate)
+					) THEN 'JOIN Staging.K12Enrollment'
+					WHEN NOT EXISTS (SELECT 1 FROM RDS.DimSchoolYears rsy WHERE sppse.SchoolYear = rsy.SchoolYear) THEN 'JOIN RDS.DimSchoolYears'
+					WHEN NOT EXISTS (SELECT 1 FROM RDS.DimSeas rds WHERE sppse.ProgramParticipationExitDate BETWEEN rds.RecordStartDateTime AND ISNULL(rds.RecordEndDateTime, @SYEndDate)) THEN 'JOIN RDS.DimSeas'
+					WHEN NOT EXISTS (
+						SELECT 1
+						FROM Staging.K12Enrollment ske
+						JOIN RDS.vwDimK12Demographics rdkd
+							ON sppse.SchoolYear = rdkd.SchoolYear
+							AND ISNULL(ske.Sex, 'MISSING') = ISNULL(rdkd.SexMap, rdkd.SexCode)
+						WHERE ske.SchoolYear = sppse.SchoolYear
+							AND ske.StudentIdentifierState = sppse.StudentIdentifierState
+							AND ISNULL(ske.LeaIdentifierSeaAccountability, '') = ISNULL(sppse.LeaIdentifierSeaAccountability, '')
+							AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(sppse.SchoolIdentifierSea, '')
+							AND sppse.ProgramParticipationExitDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEndDate)
+					) THEN 'JOIN RDS.vwDimK12Demographics'
+					WHEN NOT EXISTS (
+						SELECT 1
+						FROM Staging.K12Enrollment ske
+						JOIN RDS.DimAges rda
+							ON RDS.Get_Age(ske.Birthdate, IIF(sppse.ProgramParticipationExitDate < @ChildCountDate, @PreviousChildCountDate, @ChildCountDate)) = rda.AgeValue
+						WHERE ske.SchoolYear = sppse.SchoolYear
+							AND ske.StudentIdentifierState = sppse.StudentIdentifierState
+							AND ISNULL(ske.LeaIdentifierSeaAccountability, '') = ISNULL(sppse.LeaIdentifierSeaAccountability, '')
+							AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(sppse.SchoolIdentifierSea, '')
+							AND sppse.ProgramParticipationExitDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEndDate)
+					) THEN 'JOIN RDS.DimAges'
+					WHEN NOT EXISTS (SELECT 1 FROM #Facts f WHERE f.StagingId = sppse.Id) THEN 'Unknown - all required joins matched but no #Facts row was inserted'
+					ELSE 'Inserted into #Facts'
+				END AS DebugResult
+				, (SELECT COUNT(1) FROM #Facts) AS FactsRowsForStudent
+				, CASE WHEN sppse.ProgramParticipationExitDate IS NOT NULL THEN 1 ELSE 0 END AS PassedProgramParticipationExitDateFilter
+				, CASE WHEN EXISTS (
+					SELECT 1
+					FROM Staging.K12Enrollment ske
+					WHERE ske.SchoolYear = sppse.SchoolYear
+						AND ske.StudentIdentifierState = sppse.StudentIdentifierState
+						AND ISNULL(ske.LeaIdentifierSeaAccountability, '') = ISNULL(sppse.LeaIdentifierSeaAccountability, '')
+						AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(sppse.SchoolIdentifierSea, '')
+						AND sppse.ProgramParticipationExitDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEndDate)
+				) THEN 1 ELSE 0 END AS MatchedK12Enrollment
+				, CASE WHEN EXISTS (SELECT 1 FROM RDS.DimSchoolYears rsy WHERE sppse.SchoolYear = rsy.SchoolYear) THEN 1 ELSE 0 END AS MatchedDimSchoolYears
+				, CASE WHEN EXISTS (SELECT 1 FROM RDS.DimSeas rds WHERE sppse.ProgramParticipationExitDate BETWEEN rds.RecordStartDateTime AND ISNULL(rds.RecordEndDateTime, @SYEndDate)) THEN 1 ELSE 0 END AS MatchedDimSeas
+			FROM (SELECT @StudentIdentifierState AS StudentIdentifierState) debugStudent
+			LEFT JOIN Staging.ProgramParticipationSpecialEducation sppse
+				ON sppse.StudentIdentifierState = debugStudent.StudentIdentifierState
+				AND sppse.SchoolYear = @SchoolYear
+			ORDER BY sppse.Id
+
+			RETURN
+		END
 
 --NOTE: The application of this rule is being discussed and will be addressed in a future release.  For now, the rule is being commented out.
 	--Add condition that the student was in SPED at the beginning of the reporting period CIID-4693
---		AND sppse.ProgramParticipationBeginDate <= @SYStartDate
+--		AND sppse.ProgramParticipationStartDate <= @SYStartDate
 
 	--Get a unique set of Lea IDs to match against for Title I and Migrant update
 		IF OBJECT_ID('tempdb..#uniqueLEAs') IS NOT NULL 
@@ -264,7 +337,7 @@ BEGIN
 			AND ISNULL(sidt.LeaIdentifierSeaAccountability, '') = ISNULL(sppse.LeaIdentifierSeaAccountability, '')
 			AND ISNULL(sidt.SchoolIdentifierSea, '') = ISNULL(sppse.SchoolIdentifierSea, '')
 			AND sidt.IsPrimaryDisability = 1
-			AND sppse.ProgramParticipationEndDate BETWEEN sidt.RecordStartDateTime AND ISNULL(sidt.RecordEndDateTime, @SYEndDate)
+			AND sppse.ProgramParticipationExitDate BETWEEN sidt.RecordStartDateTime AND ISNULL(sidt.RecordEndDateTime, @SYEndDate)
 		JOIN RDS.vwDimIdeaStatuses rdis
 			ON  ISNULL(sppse.SpecialEducationExitReason, 'MISSING') = ISNULL(rdis.SpecialEducationExitReasonMap, rdis.SpecialEducationExitReasonCode)
 			AND IdeaIndicatorCode = 'Yes'
@@ -287,12 +360,19 @@ BEGIN
 			AND sppse.StudentIdentifierState = el.StudentIdentifierState
 			AND ISNULL(sppse.LeaIdentifierSeaAccountability, '') = ISNULL(el.LeaIdentifierSeaAccountability, '')
 			AND ISNULL(sppse.SchoolIdentifierSea, '') = ISNULL(el.SchoolIdentifierSea, '')
-			AND sppse.ProgramParticipationEndDate BETWEEN el.EnglishLearner_StatusStartDate AND ISNULL(el.EnglishLearner_StatusEndDate, @SYEndDate)
+			AND sppse.ProgramParticipationExitDate BETWEEN el.EnglishLearner_StatusStartDate AND ISNULL(el.EnglishLearner_StatusExitDate, @SYEndDate)
 		JOIN RDS.vwDimEnglishLearnerStatuses rdels
 			ON ISNULL(CAST(el.EnglishLearnerStatus AS SMALLINT), -1) = ISNULL(rdels.EnglishLearnerStatusMap, -1)
 			AND PerkinsEnglishLearnerStatusCode = 'MISSING'
 
-		
+	--Clear the Fact table of the data about to be migrated  
+		IF ISNULL(@DebugMode, 0) = 0
+		BEGIN
+			DELETE RDS.FactK12StudentCounts
+			WHERE SchoolYearId = @SchoolYearId
+				AND FactTypeId = @FactTypeId
+		END
+
 	--Final insert into RDS.FactK12StudentCounts table
 		INSERT INTO RDS.FactK12StudentCounts (
 			[SchoolYearId]

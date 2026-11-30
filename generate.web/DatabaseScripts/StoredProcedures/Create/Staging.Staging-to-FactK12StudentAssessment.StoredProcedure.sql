@@ -1,5 +1,7 @@
 CREATE PROCEDURE [Staging].[Staging-to-FactK12StudentAssessment]
 	@SchoolYear SMALLINT
+	, @StudentIdentifierState VARCHAR(100) = NULL
+	, @DebugMode BIT = 0
 AS
 
 BEGIN
@@ -7,10 +9,14 @@ BEGIN
 	-- SET NOCOUNT ON added to prevent extra result sets from interfering with SELECT statements.
 	SET NOCOUNT ON;
 
+	IF @DebugMode = 1 AND ISNULL(@StudentIdentifierState, '') = ''
+	BEGIN
+		;THROW 50000, 'StudentIdentifierState is required when DebugMode is enabled.', 1;
+	END
+
 		IF OBJECT_ID(N'tempdb..#vwGradeLevels') IS NOT NULL DROP TABLE #vwGradeLevels
 		IF OBJECT_ID(N'tempdb..#vwRaces') IS NOT NULL DROP TABLE #vwRaces
 		IF OBJECT_ID(N'tempdb..#vwAssessments') IS NOT NULL DROP TABLE #vwAssessments
-		IF OBJECT_ID(N'tempdb..#vwAssessmentResults') IS NOT NULL DROP TABLE #vwAssessmentResults
 		IF OBJECT_ID(N'tempdb..#vwAssessmentRegistrations') IS NOT NULL DROP TABLE #vwAssessmentRegistrations
 
 		IF OBJECT_ID(N'tempdb..#tempIdeaStatus') IS NOT NULL DROP TABLE #tempIdeaStatus
@@ -26,7 +32,6 @@ BEGIN
 		IF OBJECT_ID(N'tempdb..#tempLeas') IS NOT NULL DROP TABLE #tempLeas
 		IF OBJECT_ID(N'tempdb..#tempK12Schools') IS NOT NULL DROP TABLE #tempK12Schools
 		IF OBJECT_ID(N'tempdb..#tempNorDStudents') IS NOT NULL DROP TABLE #tempNorDStudents
-		IF OBJECT_ID(N'tempdb..#tempAccomodations') IS NOT NULL DROP TABLE #tempAccomodations
 
 	BEGIN TRY
 
@@ -60,15 +65,6 @@ BEGIN
 
 		CREATE NONCLUSTERED INDEX ix_tempvwAssessments -- JW
 			ON #vwAssessments (AssessmentTitle, AssessmentTypeMap, AssessmentTypeAdministeredMap, AssessmentTypeAdministeredToEnglishLearnersMap);
-
-	-- #vwAssessmentResults
-		SELECT *
-		INTO #vwAssessmentResults
-		FROM RDS.vwDimAssessmentResults
-		WHERE SchoolYear = @SchoolYear
-
-		CREATE CLUSTERED INDEX ix_tempvwAssessmentResults 
-			ON #vwAssessmentResults (AssessmentScoreMetricTypeMap);
 
 	-- #vwAssessmentRegistrations
 		SELECT *
@@ -165,8 +161,8 @@ BEGIN
 			, SchoolIdentifierSea
 			, IDEAIndicator
 			, IdeaEducationalEnvironmentForSchoolAgeCode
-			, ProgramParticipationBeginDate
-			, ProgramParticipationEndDate
+			, ProgramParticipationStartDate
+			, ProgramParticipationExitDate
 			, rvdis.DimIdeaStatusId
 			, sppse.SchoolYear
 		INTO #tempIdeaStatus
@@ -180,7 +176,7 @@ BEGIN
 		WHERE sppse.IDEAIndicator = 1
 
 		CREATE INDEX IX_tempIdeaStatus 
-			ON #tempIdeaStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, ProgramParticipationBeginDate, ProgramParticipationEndDate)
+			ON #tempIdeaStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, ProgramParticipationStartDate, ProgramParticipationExitDate)
 
 	-- #tempELStatus
 		SELECT DISTINCT 
@@ -189,7 +185,7 @@ BEGIN
 			, SchoolIdentifierSea
 			, EnglishLearnerStatus
 			, EnglishLearner_StatusStartDate
-			, EnglishLearner_StatusEndDate
+			, EnglishLearner_StatusExitDate
 			, rdels.DimEnglishLearnerStatusId
 			, sps.SchoolYear
 		INTO #tempELStatus
@@ -200,7 +196,7 @@ BEGIN
 			AND rdels.PerkinsEnglishLearnerStatusCode = 'MISSING'
 
 		CREATE INDEX IX_tempELStatus 
-			ON #tempELStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Englishlearner_StatusStartDate, EnglishLearner_StatusEndDate)
+			ON #tempELStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Englishlearner_StatusStartDate, EnglishLearner_StatusExitDate)
 								
 	-- #tempMigrantStatus
 		SELECT DISTINCT 
@@ -209,7 +205,7 @@ BEGIN
 			, SchoolIdentifierSea
 			, MigrantStatus
 			, Migrant_StatusStartDate
-			, Migrant_StatusEndDate
+			, Migrant_StatusExitDate
 			, rdms.DimMigrantStatusId
 			, sps.SchoolYear
 		INTO #tempMigrantStatus
@@ -225,7 +221,7 @@ BEGIN
 			AND rdms.MigrantPrioritizedForServicesCode = 'MISSING'
 
 		CREATE INDEX IX_tempMigrantStatus 
-			ON #tempMigrantStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Migrant_StatusStartDate, Migrant_StatusEndDate)
+			ON #tempMigrantStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Migrant_StatusStartDate, Migrant_StatusExitDate)
 
 	-- #tempHomelessnessStatus
 		SELECT DISTINCT 
@@ -234,7 +230,7 @@ BEGIN
 			, SchoolIdentifierSea
 			, HomelessnessStatus
 			, Homelessness_StatusStartDate
-			, Homelessness_StatusEndDate
+			, Homelessness_StatusExitDate
 			, rdhs.DimHomelessnessStatusId
 			, sps.SchoolYear
 		INTO #tempHomelessnessStatus
@@ -247,7 +243,7 @@ BEGIN
 			AND rdhs.HomelessServicedIndicatorCode = 'MISSING'
 
 		CREATE INDEX IX_tempHomelessnessStatus 
-			ON #tempHomelessnessStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Homelessness_StatusStartDate, Homelessness_StatusEndDate)
+			ON #tempHomelessnessStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Homelessness_StatusStartDate, Homelessness_StatusExitDate)
 				
 	-- #tempFosterCareStatus
 		SELECT DISTINCT 
@@ -256,7 +252,7 @@ BEGIN
 			, SchoolIdentifierSea
 			, ProgramType_FosterCare
 			, FosterCare_ProgramParticipationStartDate
-			, FosterCare_ProgramParticipationEndDate
+			, FosterCare_ProgramParticipationExitDate
 			, rdfcs.DimFosterCareStatusId
 			, sps.SchoolYear
 		INTO #tempFosterCareStatus
@@ -266,7 +262,7 @@ BEGIN
 			AND ISNULL(CAST(sps.ProgramType_FosterCare AS SMALLINT), -1) = ISNULL(CAST(rdfcs.ProgramParticipationFosterCareMap AS SMALLINT), -1)
 
 		CREATE INDEX IX_tempFosterCareStatus 
-			ON #tempFosterCareStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, FosterCare_ProgramParticipationStartDate, FosterCare_ProgramParticipationEndDate)
+			ON #tempFosterCareStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, FosterCare_ProgramParticipationStartDate, FosterCare_ProgramParticipationExitDate)
 
 	-- #tempEconomicallyDisadvantagedStatus
 		SELECT DISTINCT 
@@ -275,7 +271,7 @@ BEGIN
 			, SchoolIdentifierSea
 			, EconomicDisadvantageStatus
 			, EconomicDisadvantage_StatusStartDate
-			, EconomicDisadvantage_StatusEndDate
+			, EconomicDisadvantage_StatusExitDate
 			, rdeds.DimEconomicallyDisadvantagedStatusId
 			, sps.SchoolYear
 		INTO #tempEconomicallyDisadvantagedStatus
@@ -287,7 +283,7 @@ BEGIN
 			AND rdeds.NationalSchoolLunchProgramDirectCertificationIndicatorCode = 'MISSING'
 
 		CREATE INDEX IX_tempEconomicallyDisadvantagedStatus
-			ON #tempEconomicallyDisadvantagedStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, EconomicDisadvantage_StatusStartDate, EconomicDisadvantage_StatusEndDate)
+			ON #tempEconomicallyDisadvantagedStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, EconomicDisadvantage_StatusStartDate, EconomicDisadvantage_StatusExitDate)
 				
 	-- #tempMilitaryStatus
 		SELECT DISTINCT 
@@ -296,7 +292,7 @@ BEGIN
 			, SchoolIdentifierSea
 			, MilitaryConnectedStudentIndicator
 			, MilitaryConnected_StatusStartDate
-			, MilitaryConnected_StatusEndDate
+			, MilitaryConnected_StatusExitDate
 			, rdmils.DimMilitaryStatusId
 			, sps.SchoolYear
 		INTO #tempMilitaryStatus
@@ -310,7 +306,7 @@ BEGIN
 		WHERE sps.MilitaryConnectedStudentIndicator is not null
 
 		CREATE INDEX IX_tempMilitaryStatus 
-			ON #tempMilitaryStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, MilitaryConnected_StatusStartDate, MilitaryConnected_StatusEndDate)
+			ON #tempMilitaryStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, MilitaryConnected_StatusStartDate, MilitaryConnected_StatusExitDate)
 
 	-- #tempTitleIIIStatus
 		SELECT DISTINCT 
@@ -318,8 +314,8 @@ BEGIN
 			, LeaIdentifierSeaAccountability
 			, SchoolIdentifierSea
 			, TitleIIIAccountabilityProgressStatus
-			, ProgramParticipationBeginDate
-			, ProgramParticipationEndDate
+			, ProgramParticipationStartDate
+			, ProgramParticipationExitDate
 			, rvdt3s.DimTitleIIIStatusId
 			, sppt3.SchoolYear
 		INTO #tempTitleIIIStatus
@@ -334,15 +330,15 @@ BEGIN
 		WHERE sppt3.TitleIIIAccountabilityProgressStatus is not null
 
 		CREATE INDEX IX_tempTitleIIIStatus 
-			ON #tempTitleIIIStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, ProgramParticipationBeginDate, ProgramParticipationEndDate)
+			ON #tempTitleIIIStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, ProgramParticipationStartDate, ProgramParticipationExitDate)
 
 	-- #tempNorDStudents
 		SELECT DISTINCT 
 			sppnord.StudentIdentifierState
 			, sppnord.LeaIdentifierSeaAccountability
 			, sppnord.SchoolIdentifierSea
-			, sppnord.ProgramParticipationBeginDate
-			, sppnord.ProgramParticipationEndDate
+			, sppnord.ProgramParticipationStartDate
+			, sppnord.ProgramParticipationExitDate
 			, vwdnds.DimNOrDStatusId
 		INTO #tempNorDStudents
 		FROM Staging.ProgramParticipationNorD sppnord
@@ -372,7 +368,8 @@ BEGIN
 
 	--Create and load #Facts temp table
 		CREATE TABLE #Facts (
-			SchoolYearId									int null
+			StagingAssessmentResultId					int not null
+			, SchoolYearId								int null
 			, FactTypeId									int null
 			, SeaId											int null		
 			, IeuId											int null	
@@ -414,7 +411,8 @@ BEGIN
 
 		INSERT INTO #Facts
 		SELECT DISTINCT
-			rsy.DimSchoolYearId												SchoolYearId							
+			sar.Id													StagingAssessmentResultId
+			, rsy.DimSchoolYearId										SchoolYearId
 			, @FactTypeId													FactTypeId							
 			, ISNULL(rds.DimSeaId, -1)										SeaId									
 			, -1															IeuId									
@@ -541,9 +539,9 @@ BEGIN
 				AND ske.StudentIdentifierState 						= idea.StudentIdentifierState
 				AND ISNULL(ske.LEAIdentifierSeaAccountability,'') 	= ISNULL(idea.LeaIdentifierSeaAccountability,'')
 				AND ISNULL(ske.SchoolIdentifierSea,'') 				= ISNULL(idea.SchoolIdentifierSea,'')
-				AND ((idea.ProgramParticipationBeginDate BETWEEN @SYStartDate and @SYEndDate 
-						AND idea.ProgramParticipationBeginDate <= sar.AssessmentAdministrationStartDate) 
-					AND ISNULL(idea.ProgramParticipationEndDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
+				AND ((idea.ProgramParticipationStartDate BETWEEN @SYStartDate and @SYEndDate 
+						AND idea.ProgramParticipationStartDate <= sar.AssessmentAdministrationStartDate) 
+					AND ISNULL(idea.ProgramParticipationExitDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
 		--english learner (staging)
 			LEFT JOIN #tempELStatus el 
 				ON sar.SchoolYear 									= el.SchoolYear
@@ -552,16 +550,16 @@ BEGIN
 				AND ISNULL(sar.SchoolIdentifierSea, '') 			= ISNULL(el.SchoolIdentifierSea, '')
 				AND ((el.EnglishLearner_StatusStartDate BETWEEN @SYStartDate and @SYEndDate 
 						AND el.EnglishLearner_StatusStartDate <= sar.AssessmentAdministrationStartDate) 
-					AND ISNULL(el.EnglishLearner_StatusEndDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
+					AND ISNULL(el.EnglishLearner_StatusExitDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
 		--title III (staging)
 			LEFT JOIN #tempTitleIIIStatus title3 
 				ON sar.SchoolYear 									= title3.SchoolYear
 				AND sar.StudentIdentifierState 						= title3.StudentIdentifierState
 				AND ISNULL(sar.LeaIdentifierSeaAccountability, '') 	= ISNULL(title3.LeaIdentifierSeaAccountability, '') 
 				AND ISNULL(sar.SchoolIdentifierSea, '') 			= ISNULL(title3.SchoolIdentifierSea, '')
-				AND ((title3.ProgramParticipationBeginDate BETWEEN @SYStartDate and @SYEndDate 
-						AND title3.ProgramParticipationBeginDate <= sar.AssessmentAdministrationStartDate) 
-					AND ISNULL(title3.ProgramParticipationEndDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
+				AND ((title3.ProgramParticipationStartDate BETWEEN @SYStartDate and @SYEndDate 
+						AND title3.ProgramParticipationStartDate <= sar.AssessmentAdministrationStartDate) 
+					AND ISNULL(title3.ProgramParticipationExitDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
 		--migratory status (staging)	
 			LEFT JOIN #tempMigrantStatus migrant
 				ON sar.SchoolYear 									= migrant.SchoolYear
@@ -570,7 +568,7 @@ BEGIN
 				AND ISNULL(sar.SchoolIdentifierSea, '') 			= ISNULL(migrant.SchoolIdentifierSea, '')
 				AND ((migrant.Migrant_StatusStartDate BETWEEN @SYStartDate and @SYEndDate 
 						AND migrant.Migrant_StatusStartDate <= sar.AssessmentAdministrationStartDate) 
-					AND ISNULL(migrant.Migrant_StatusEndDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
+					AND ISNULL(migrant.Migrant_StatusExitDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
 		--homelessness status (staging)	
 			LEFT JOIN #tempHomelessnessStatus hmStatus
 				ON sar.SchoolYear 									= hmStatus.SchoolYear
@@ -579,7 +577,7 @@ BEGIN
 				AND ISNULL(sar.SchoolIdentifierSea, '') 			= ISNULL(hmStatus.SchoolIdentifierSea, '')
 				AND ((hmStatus.Homelessness_StatusStartDate BETWEEN @SYStartDate and @SYEndDate 
 						AND hmStatus.Homelessness_StatusStartDate <= sar.AssessmentAdministrationStartDate) 
-					AND ISNULL(hmStatus.Homelessness_StatusEndDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
+					AND ISNULL(hmStatus.Homelessness_StatusExitDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
 		--foster care status (staging)	
 			LEFT JOIN #tempFosterCareStatus foster
 				ON sar.SchoolYear 									= foster.SchoolYear
@@ -588,7 +586,7 @@ BEGIN
 				AND ISNULL(sar.SchoolIdentifierSea, '') 			= ISNULL(foster.SchoolIdentifierSea, '')
 				AND ((foster.FosterCare_ProgramParticipationStartDate BETWEEN @SYStartDate and @SYEndDate 
 						AND foster.FosterCare_ProgramParticipationStartDate <= sar.AssessmentAdministrationStartDate) 
-					AND ISNULL(foster.FosterCare_ProgramParticipationEndDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
+					AND ISNULL(foster.FosterCare_ProgramParticipationExitDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
 		--economically disadvantaged status (staging)	
 			LEFT JOIN #tempEconomicallyDisadvantagedStatus ecoDisStatus
 				ON sar.SchoolYear 									= ecoDisStatus.SchoolYear
@@ -597,7 +595,7 @@ BEGIN
 				AND ISNULL(sar.SchoolIdentifierSea, '') 			= ISNULL(ecoDisStatus.SchoolIdentifierSea, '')
 				AND ((ecoDisStatus.EconomicDisadvantage_StatusStartDate BETWEEN @SYStartDate and @SYEndDate 
 						AND ecoDisStatus.EconomicDisadvantage_StatusStartDate <= sar.AssessmentAdministrationStartDate) 
-					AND ISNULL(ecoDisStatus.EconomicDisadvantage_StatusEndDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
+					AND ISNULL(ecoDisStatus.EconomicDisadvantage_StatusExitDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
 		--military status (staging)	
 			LEFT JOIN #tempMilitaryStatus military
 				ON sar.SchoolYear 									= military.SchoolYear
@@ -606,7 +604,7 @@ BEGIN
 				AND ISNULL(sar.SchoolIdentifierSea, '') 			= ISNULL(military.SchoolIdentifierSea, '')
 				AND ((military.MilitaryConnected_StatusStartDate BETWEEN @SYStartDate and @SYEndDate 
 						AND military.MilitaryConnected_StatusStartDate <= sar.AssessmentAdministrationStartDate) 
-					AND ISNULL(military.MilitaryConnected_StatusEndDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
+					AND ISNULL(military.MilitaryConnected_StatusExitDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
 		--race (staging + function)	
 			LEFT JOIN RDS.vwUnduplicatedRaceMap spr 
 				ON ske.SchoolYear 				= spr.SchoolYear
@@ -626,9 +624,9 @@ BEGIN
 				ON NorD.StudentIdentifierState = sar.StudentIdentifierState
 				AND ISNULL(sar.LeaIdentifierSeaAccountability, '') 	= ISNULL(NorD.LeaIdentifierSeaAccountability, '')
 				AND ISNULL(sar.SchoolIdentifierSea, '') 			= ISNULL(NorD.SchoolIdentifierSea, '')
-				AND ((NorD.ProgramParticipationBeginDate BETWEEN @SYStartDate and @SYEndDate 
-						AND NorD.ProgramParticipationBeginDate <= sar.AssessmentAdministrationStartDate) 
-					AND ISNULL(NorD.ProgramParticipationEndDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
+				AND ((NorD.ProgramParticipationStartDate BETWEEN @SYStartDate and @SYEndDate 
+						AND NorD.ProgramParticipationStartDate <= sar.AssessmentAdministrationStartDate) 
+					AND ISNULL(NorD.ProgramParticipationExitDate, @SYEndDate) >= sar.AssessmentAdministrationStartDate)
 		--idea disability type (rds)
 			LEFT JOIN RDS.vwDimIdeaDisabilityTypes rdidt
 				ON sidt.SchoolYear = rdidt.SchoolYear
@@ -637,18 +635,82 @@ BEGIN
 
 			WHERE 
 			sar.AssessmentAdministrationStartDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEndDate)
-
-		DELETE FROM RDS.BridgeK12StudentAssessmentAccommodations
-		WHERE FactK12StudentAssessmentId IN (
-			SELECT FactK12StudentAssessmentId FROM RDS.FactK12StudentAssessments
-			WHERE SchoolYearId = @SchoolYearId 
-			AND FactTypeId = @FactTypeId)
+			AND (@DebugMode = 0 OR (sar.StudentIdentifierState = @StudentIdentifierState AND sar.SchoolYear = @SchoolYear))
 
 	--Final insert into RDS.FactK12StudentAssessments table
-		DELETE RDS.FactK12StudentAssessments
-		WHERE SchoolYearId = @SchoolYearId 
-			AND FactTypeId = @FactTypeId
+		IF @DebugMode = 1
+		BEGIN
+			SELECT
+				@StudentIdentifierState AS StudentIdentifierState
+				, sar.Id AS AssessmentResultStagingId
+				, CASE WHEN sar.Id IS NULL THEN 0 ELSE 1 END AS FoundInAssessmentResult
+				, CASE WHEN EXISTS (SELECT 1 FROM #Facts f WHERE f.StagingAssessmentResultId = sar.Id) THEN 1 ELSE 0 END AS MadeItIntoFacts
+				, CASE
+					WHEN sar.Id IS NULL THEN 'Staging.AssessmentResult'
+					WHEN NOT EXISTS (
+						SELECT 1
+						FROM Staging.K12Enrollment ske
+						WHERE ske.StudentIdentifierState = sar.StudentIdentifierState
+							AND ISNULL(ske.LEAIdentifierSeaAccountability,'') = ISNULL(sar.LeaIdentifierSeaAccountability,'')
+							AND ISNULL(ske.SchoolIdentifierSea,'') = ISNULL(sar.SchoolIdentifierSea,'')
+							AND ske.SchoolYear = sar.SchoolYear
+					) THEN 'JOIN Staging.K12Enrollment'
+					WHEN NOT EXISTS (SELECT 1 FROM RDS.DimSchoolYears rsy WHERE sar.SchoolYear = rsy.SchoolYear AND rsy.SchoolYear = @SchoolYear) THEN 'JOIN RDS.DimSchoolYears'
+					WHEN NOT EXISTS (
+						SELECT 1
+						FROM Staging.K12Enrollment ske
+						JOIN RDS.vwDimK12Demographics rdkd
+							ON ske.SchoolYear = rdkd.SchoolYear
+							AND ISNULL(ske.Sex, 'MISSING') = ISNULL(rdkd.SexMap, rdkd.SexCode)
+						WHERE ske.StudentIdentifierState = sar.StudentIdentifierState
+							AND ISNULL(ske.LEAIdentifierSeaAccountability,'') = ISNULL(sar.LeaIdentifierSeaAccountability,'')
+							AND ISNULL(ske.SchoolIdentifierSea,'') = ISNULL(sar.SchoolIdentifierSea,'')
+							AND ske.SchoolYear = sar.SchoolYear
+					) THEN 'JOIN RDS.vwDimK12Demographics'
+					WHEN sar.AssessmentAdministrationStartDate IS NULL OR NOT EXISTS (SELECT 1 FROM RDS.DimSeas rds WHERE sar.AssessmentAdministrationStartDate BETWEEN rds.RecordStartDateTime AND ISNULL(rds.RecordEndDateTime, @SYEndDate)) THEN 'JOIN RDS.DimSeas'
+					WHEN NOT EXISTS (
+						SELECT 1
+						FROM Staging.K12Enrollment ske
+						WHERE ske.StudentIdentifierState = sar.StudentIdentifierState
+							AND ISNULL(ske.LEAIdentifierSeaAccountability,'') = ISNULL(sar.LeaIdentifierSeaAccountability,'')
+							AND ISNULL(ske.SchoolIdentifierSea,'') = ISNULL(sar.SchoolIdentifierSea,'')
+							AND ske.SchoolYear = sar.SchoolYear
+							AND sar.AssessmentAdministrationStartDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEndDate)
+					) THEN 'WHERE AssessmentAdministrationStartDate between EnrollmentEntryDate/EnrollmentExitDate'
+					WHEN NOT EXISTS (SELECT 1 FROM #Facts f WHERE f.StagingAssessmentResultId = sar.Id) THEN 'Unknown - all required joins matched but no #Facts row was inserted'
+					ELSE 'Inserted into #Facts'
+				END AS DebugResult
+				, (SELECT COUNT(1) FROM #Facts) AS FactsRowsForStudent
+				, CASE WHEN EXISTS (SELECT 1 FROM Staging.K12Enrollment ske WHERE ske.StudentIdentifierState = sar.StudentIdentifierState AND ISNULL(ske.LEAIdentifierSeaAccountability,'') = ISNULL(sar.LeaIdentifierSeaAccountability,'') AND ISNULL(ske.SchoolIdentifierSea,'') = ISNULL(sar.SchoolIdentifierSea,'') AND ske.SchoolYear = sar.SchoolYear) THEN 1 ELSE 0 END AS MatchedK12Enrollment
+				, CASE WHEN EXISTS (SELECT 1 FROM RDS.DimSchoolYears rsy WHERE sar.SchoolYear = rsy.SchoolYear AND rsy.SchoolYear = @SchoolYear) THEN 1 ELSE 0 END AS MatchedDimSchoolYears
+				, CASE WHEN sar.AssessmentAdministrationStartDate IS NOT NULL AND EXISTS (SELECT 1 FROM RDS.DimSeas rds WHERE sar.AssessmentAdministrationStartDate BETWEEN rds.RecordStartDateTime AND ISNULL(rds.RecordEndDateTime, @SYEndDate)) THEN 1 ELSE 0 END AS MatchedDimSeas
+				, CASE WHEN EXISTS (
+					SELECT 1
+					FROM Staging.K12Enrollment ske
+					WHERE ske.StudentIdentifierState = sar.StudentIdentifierState
+						AND ISNULL(ske.LEAIdentifierSeaAccountability,'') = ISNULL(sar.LeaIdentifierSeaAccountability,'')
+						AND ISNULL(ske.SchoolIdentifierSea,'') = ISNULL(sar.SchoolIdentifierSea,'')
+						AND ske.SchoolYear = sar.SchoolYear
+						AND sar.AssessmentAdministrationStartDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEndDate)
+				) THEN 1 ELSE 0 END AS PassedAssessmentAdministrationEnrollmentFilter
+			FROM (SELECT @StudentIdentifierState AS StudentIdentifierState) debugStudent
+			LEFT JOIN #tempStagingAssessmentResults sar
+				ON sar.StudentIdentifierState = debugStudent.StudentIdentifierState
+				AND sar.SchoolYear = @SchoolYear
+			ORDER BY sar.Id
 
+			RETURN
+		END
+
+	--Clear the Fact table of the data about to be migrated  
+		IF ISNULL(@DebugMode, 0) = 0
+		BEGIN
+			DELETE RDS.FactK12StudentAssessments
+			WHERE SchoolYearId = @SchoolYearId
+				AND FactTypeId = @FactTypeId
+		END
+
+	--Final insert into RDS.FactK12StudentAssessments table
 		INSERT INTO RDS.FactK12StudentAssessments (
 			[SchoolYearId]							
 			, [FactTypeId]						
@@ -656,6 +718,7 @@ BEGIN
 			, [IeuId]									
 			, [LeaId]									
 			, [K12SchoolId]
+			, [K12StudentId]
 			, [K12Student_CurrentId]							
 			, [GradeLevelWhenAssessedId]
 			, [AssessmentId]			
@@ -696,6 +759,7 @@ BEGIN
 			, [IeuId]									
 			, [LeaId]									
 			, [K12SchoolId]
+			, -1 AS [K12StudentId]
 			, [K12Student_CurrentId]							
 			, [GradeLevelWhenAssessedId]
 			, [AssessmentId]			
@@ -734,105 +798,60 @@ BEGIN
 
 	--Populate the assessment race bridge table
 		IF OBJECT_ID(N'tempdb..#raceHispanic') IS NOT NULL DROP TABLE #raceHispanic
-	IF OBJECT_ID(N'tempdb..#temp') IS NOT NULL DROP TABLE #temp
+		IF OBJECT_ID(N'tempdb..#temp') IS NOT NULL DROP TABLE #temp
 
-	SELECT 	
-		StudentIdentifierState
-		, LeaIdentifierSeaAccountability
-		, SchoolIdentifierSea
-	INTO #raceHispanic
-	FROM staging.K12Enrollment
-	WHERE HispanicLatinoEthnicity = 1
+		SELECT 	
+			StudentIdentifierState
+			, LeaIdentifierSeaAccountability
+			, SchoolIdentifierSea
+		INTO #raceHispanic
+		FROM staging.K12Enrollment
+		WHERE HispanicLatinoEthnicity = 1
 
-	SELECT DISTINCT
-		  rfksa.FactK12StudentAssessmentId
-		, rdsy.SchoolYear
-		, CASE 
-			WHEN ISNULL(rh.StudentIdentifierState, '') <> '' or ISNULL(rhLEA.StudentIdentifierState,'') <> '' THEN 'HispanicOrLatinoEthnicity'
-			ELSE ISNULL(spr.RaceMap, 'MISSING')
-		  END AS RaceMap
-	INTO #temp
-	FROM RDS.FactK12StudentAssessments rfksa
-	JOIN RDS.DimSchoolYears rdsy
-		ON rfksa.SchoolYearId = rdsy.DimSchoolYearId
-	JOIN RDS.DimPeople_Current rdpc
-		ON rfksa.K12Student_CurrentId = rdpc.DimPersonId
-	JOIN RDS.DimK12Schools rdks
-		ON rfksa.K12SchoolId = rdks.DimK12SchoolId
-	JOIN RDS.DimLeas rdlsAcc
-		ON rfksa.LeaId = rdlsAcc.DimLeaID
+		SELECT DISTINCT
+			rfksa.FactK12StudentAssessmentId
+			, rdsy.SchoolYear
+			, CASE 
+				WHEN ISNULL(rh.StudentIdentifierState, '') <> '' or ISNULL(rhLEA.StudentIdentifierState,'') <> '' THEN 'HispanicOrLatinoEthnicity'
+				ELSE ISNULL(spr.RaceMap, 'MISSING')
+			END AS RaceMap
+		INTO #temp
+		FROM RDS.FactK12StudentAssessments rfksa
+		JOIN RDS.DimSchoolYears rdsy
+			ON rfksa.SchoolYearId = rdsy.DimSchoolYearId
+		JOIN RDS.DimPeople_Current rdpc
+			ON rfksa.K12Student_CurrentId = rdpc.DimPersonId
+		JOIN RDS.DimK12Schools rdks
+			ON rfksa.K12SchoolId = rdks.DimK12SchoolId
+		JOIN RDS.DimLeas rdlsAcc
+			ON rfksa.LeaId = rdlsAcc.DimLeaID
 
-	left JOIN #raceHispanic rhLEA
-		on rhLEA.StudentIdentifierState 						= rdpc.K12StudentStudentIdentifierState 
-		and ISNULL(rhLEA.LeaIdentifierSeaAccountability, '') 	= rdlsAcc.LeaIdentifierSea
+		left JOIN #raceHispanic rhLEA
+			on rhLEA.StudentIdentifierState 						= rdpc.K12StudentStudentIdentifierState 
+			and ISNULL(rhLEA.LeaIdentifierSeaAccountability, '') 	= rdlsAcc.LeaIdentifierSea
 
-	LEFT JOIN #raceHispanic rh
-		ON rh.StudentIdentifierState 						= rdpc.K12StudentStudentIdentifierState
-		and rhLEA.LeaIdentifierSeaAccountability 			= rh.LeaIdentifierSeaAccountability
-		AND ISNULL(rh.LeaIdentifierSeaAccountability, '') 	= rdlsAcc.LeaIdentifierSea
-		AND ISNULL(rh.SchoolIdentifierSea, '') 				= isnull(rdks.SchoolIdentifierSea, '')
-	--race (staging + function)	
-	LEFT JOIN RDS.vwUnduplicatedRaceMap spr 
-		ON rdsy.SchoolYear = spr.SchoolYear
-		AND rdpc.K12StudentStudentIdentifierState 	= spr.StudentIdentifierState
-		AND (rdks.SchoolIdentifierSea 				= spr.SchoolIdentifierSea
-			OR rdlsAcc.LeaIdentifierSea 			= spr.LeaIdentifierSeaAccountability)
-			
-	INSERT INTO RDS.BridgeK12StudentAssessmentRaces (
-		FactK12StudentAssessmentId
-		, RaceId          
-	)
-	SELECT DISTINCT
-		t.FactK12StudentAssessmentId
-		, rdr.DimRaceId 
-	FROM #temp t 
-	JOIN #vwRaces rdr
-		ON t.RaceMap = ISNULL(rdr.RaceMap, rdr.RaceCode)
-
-	SELECT 	DISTINCT 
-		  StudentIdentifierState
-		, LeaIdentifierSeaAccountability
-		, SchoolIdentifierSea
-		, vwAcc.AssessmentAccommodationCategoryCode
-		, vwAcc.DimAssessmentAccommodationId
-		, sar.AssessmentIdentifier
-	INTO #tempAccomodations
-	FROM #tempStagingAssessmentResults sar
-	INNER JOIN RDS.vwAssessmentAccommodations vwAcc
-		ON vwAcc.SchoolYear = @SchoolYear
-		AND ISNULL(sar.AssessmentAccommodationCategory, -1) = ISNULL(vwAcc.AssessmentAccommodationCategoryMap, -1)
-		AND ISNULL(sar.AccommodationType,-1) = ISNULL(vwAcc.AccommodationTypeMap, -1)
-
-	INSERT INTO RDS.BridgeK12StudentAssessmentAccommodations (
-		  FactK12StudentAssessmentId
-		  , AssessmentAccommodationId
+		LEFT JOIN #raceHispanic rh
+			ON rh.StudentIdentifierState 						= rdpc.K12StudentStudentIdentifierState
+			and rhLEA.LeaIdentifierSeaAccountability 			= rh.LeaIdentifierSeaAccountability
+			AND ISNULL(rh.LeaIdentifierSeaAccountability, '') 	= rdlsAcc.LeaIdentifierSea
+			AND ISNULL(rh.SchoolIdentifierSea, '') 				= isnull(rdks.SchoolIdentifierSea, '')
+		--race (staging + function)	
+		LEFT JOIN RDS.vwUnduplicatedRaceMap spr 
+			ON rdsy.SchoolYear = spr.SchoolYear
+			AND rdpc.K12StudentStudentIdentifierState 	= spr.StudentIdentifierState
+			AND (rdks.SchoolIdentifierSea 				= spr.SchoolIdentifierSea
+				OR rdlsAcc.LeaIdentifierSea 			= spr.LeaIdentifierSeaAccountability)
+				
+		INSERT INTO RDS.BridgeK12StudentAssessmentRaces (
+			FactK12StudentAssessmentId
+			, RaceId          
 		)
-	SELECT 	rfsa.FactK12StudentAssessmentId
-			, acc.DimAssessmentAccommodationId
-	FROM RDS.FactK12StudentAssessments rfsa
-			JOIN RDS.DimAssessments rda
-				ON rfsa.AssessmentId = rda.DimAssessmentId
-			JOIN RDS.DimLeas lea 
-				ON rfsa.LeaId = lea.DimLeaID
-			JOIN RDS.DimK12Schools sch 
-				ON rfsa.K12SchoolId = sch.DimK12SchoolId
-			JOIN RDS.DimPeople_Current students 
-				ON rfsa.K12Student_CurrentId = students.DimPersonId
-			JOIN #tempAccomodations acc
-				ON lea.LeaIdentifierSea = acc.LeaIdentifierSeaAccountability
-				AND sch.SchoolIdentifierSea = acc.SchoolIdentifierSea
-				AND students.K12StudentStudentIdentifierState = acc.StudentIdentifierState
-				AND rda.AssessmentIdentifierState = acc.AssessmentIdentifier
-		WHERE rfsa.SchoolYearId = @SchoolYearId
-		AND acc.AssessmentAccommodationCategoryCode = 'TestAdministration'
-		AND rda.AssessmentTypeAdministeredCode in ('REGASSWACC')
-
-	--Update the Fact Assessment table with the Accomodation Id
-		--UPDATE f
-		--SET FactK12StudentAssessmentAccommodationId = rbsaa.FactK12StudentAssessmentAccommodationId
-		--FROM RDS.FactK12StudentAssessments f
-		--	JOIN RDS.BridgeK12StudentAssessmentAccommodations rbsaa
-		--		ON f.FactK12StudentAssessmentId = rbsaa.FactK12StudentAssessmentId
+		SELECT DISTINCT
+			t.FactK12StudentAssessmentId
+			, rdr.DimRaceId 
+		FROM #temp t 
+		JOIN #vwRaces rdr
+			ON t.RaceMap = ISNULL(rdr.RaceMap, rdr.RaceCode)
 
 	END TRY
 	BEGIN CATCH

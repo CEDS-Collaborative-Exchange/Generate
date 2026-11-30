@@ -168,6 +168,8 @@ namespace generate.testdata.DataGenerators
                 AccessibleEducationMaterialProviderStaticDataUtility.AppendAccessibleEducationMaterialProviderData(testData, globalRandom, _testDataHelper, SchoolYear);
                 testData = this.CreateGradesOfferedData(globalRandom, testData, SchoolYear);
                 testData = this.CreateOrganizationFederalFundingData(globalRandom, testData, SchoolYear);
+                //create Lea rows that differ from the default grades offered rolled up from the school grades offered
+                LEASpecificGradesOffered.AppendTestCaseData(testData, globalRandom, _testDataHelper, SchoolYear);
 
                 TotalLeasCreated = testData.K12Organizations.Select(o => o.LeaIdentifierSea).Distinct().Count();
                 TotalSchoolsCreated = testData.K12Organizations.Select(o => o.SchoolIdentifierSea).Distinct().Count();
@@ -256,7 +258,6 @@ namespace generate.testdata.DataGenerators
                     StudentsEnrolledAtLeaLevelOnly.AppendTestCaseData(testData, globalRandom, _testDataHelper, SchoolYear);
                     CIID5128MulipleRace.AppendTestCaseData(testData, globalRandom, _testDataHelper, SchoolYear);
                     FS086_CIID8626.AppendTestCaseData(testData, globalRandom, _testDataHelper, SchoolYear);
-
                 }
                 else
                 {
@@ -815,9 +816,10 @@ namespace generate.testdata.DataGenerators
                     OrganizationGradeOffered k12schoolGradeOffered = new OrganizationGradeOffered()
                     {
                         OrganizationIdentifier = o.SchoolIdentifierSea,
+                        OrganizationType = "K12School",
                         GradeOffered = gradeLevel.Code,
-                        RecordStartDateTime = o.LEA_RecordStartDateTime,
-                        RecordEndDateTime = o.LEA_RecordEndDateTime,
+                        RecordStartDateTime = o.Lea_RecordStartDateTime,
+                        RecordEndDateTime = o.Lea_RecordEndDateTime,
                         SchoolYear = schoolYear.ToString()
                     };
 
@@ -900,14 +902,14 @@ namespace generate.testdata.DataGenerators
                 staff.FullTimeEquivalency = _testDataHelper.GetRandomDecimalInRange(rnd, 25, 100);
                 staff.K12StaffClassification = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefK12StaffClassificationDistribution);
                 staff.EdFactsTeacherInexperiencedStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefInexperiencedStatusDistribution);
-                staff.EDFactsTeacherOutOfFieldStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefOutOfFieldStatusDistribution);
+                staff.EdFactsTeacherOutOfFieldStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefOutOfFieldStatusDistribution);
                 staff.EdFactsCertificationStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefEdFactsCertificationStatusDistribution);
                 staff.TitleIIILanguageInstructionIndicator = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.TitleIIILanguageInstructionIndicatorDistribution);
                 staff.RecordStartDateTime = _testDataHelper.GetSessionStartDate(rnd, schoolYear);
                 staff.RecordEndDateTime = _testDataHelper.GetSessionEndDate(rnd, schoolYear);
                 staff.SchoolYear = schoolYear.ToString();
 
-                staff.SpecialEducationSupportServicesCategory = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefSpecialEducationSupportServicesCategoryDistribution);
+                // staff.SpecialEducationSupportServicesCategory = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefSpecialEducationSupportServicesCategoryDistribution);
                 staff.TitleIProgramStaffCategory = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefTitleIProgramStaffCategoryDistribution);
 
 
@@ -1010,7 +1012,7 @@ namespace generate.testdata.DataGenerators
                     if (LeaFedFunds.FederalProgramCode == "84.010")
                     {
                         LeaFedFunds.ParentalInvolvementReservationFunds = _testDataHelper.GetRandomDecimalInRange(rnd, 1000, 10000);
-                        LeaFedFunds.HomelessChildrenandYouthReservation = _testDataHelper.GetRandomDecimalInRange(rnd, 1000, 10000);
+                        // LeaFedFunds.HomelessChildrenandYouthReservation = _testDataHelper.GetRandomDecimalInRange(rnd, 1000, 10000);
                     }
                     testData.OrganizationFederalFundings.Add(LeaFedFunds);
                 }
@@ -1125,7 +1127,7 @@ namespace generate.testdata.DataGenerators
                 s.ERSRuralUrbanContinuumCode = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.ERSRuralUrbanContinuumCodeDistribution);
                 s.RuralResidencyStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RuralResidencyStatusDistribution);
                 s.FoodServiceEligibility = _testDataHelper.GetRandomObject<RefFoodServiceEligibility>(rnd, this.IdsReferenceData.RefFoodServiceEligibilities).Code;
-                s.NumberOfSchoolDays = 180;
+                s.NumberOfDaysInAttendance = 180;
                 s.NumberOfDaysAbsent = absences;
                 s.AttendanceRate = Decimal.Divide(180 - absences, 180);
                 s.EnrollmentEntryDate = entryDate;
@@ -1196,7 +1198,7 @@ namespace generate.testdata.DataGenerators
                     EligibilityStatusForSchoolFoodServicePrograms = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.EligibilityStatusForSchoolFoodServiceProgramsDistribution),
                     EnglishLearnerStatus = Convert.ToBoolean(_testDataHelper.GetWeightedSelection(rnd, _testDataProfile.LepStatusDistribution)),
                     EnglishLearner_StatusStartDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate.AddYears(-6), s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate),
-                    EnglishLearner_StatusEndDate = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.LepExitingDistribution) ? BaseProgramExitDate : (DateTime?)null,
+                    EnglishLearner_StatusExitDate = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.LepExitingDistribution) ? BaseProgramExitDate : (DateTime?)null,
                     HomelessnessStatus = Convert.ToBoolean(_testDataHelper.GetWeightedSelection(rnd, _testDataProfile.HomelessProgramParticipantNowDistribution)),
                     MigrantStatus = Convert.ToBoolean(_testDataHelper.GetWeightedSelection(rnd, _testDataProfile.MigrantProgramParticipationDistribution)),
                     //MilitaryConnectedStudentIndicator = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.MilitaryConnectedStudentIndicatorDistribution) ? "1" : "0",
@@ -1211,34 +1213,34 @@ namespace generate.testdata.DataGenerators
                 if (personStatus.EconomicDisadvantageStatus.Value == true)
                 {
                     personStatus.EconomicDisadvantage_StatusStartDate = _testDataHelper.GetRandomDateInRange(rnd, s.EnrollmentEntryDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
-                    personStatus.EconomicDisadvantage_StatusEndDate = _testDataHelper.GetExitDate(rnd, personStatus.EconomicDisadvantage_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
+                    personStatus.EconomicDisadvantage_StatusExitDate = _testDataHelper.GetExitDate(rnd, personStatus.EconomicDisadvantage_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
                 }
                 else
                 {
                     personStatus.EconomicDisadvantage_StatusStartDate = BaseProgramExitDate;
-                    personStatus.EconomicDisadvantage_StatusEndDate = BaseProgramExitDate;
+                    personStatus.EconomicDisadvantage_StatusExitDate = BaseProgramExitDate;
                 }
 
 
                 if (personStatus.ProgramType_FosterCare.Value == true)
                 {
                     personStatus.FosterCare_ProgramParticipationStartDate = _testDataHelper.GetRandomDateInRange(rnd, s.EnrollmentEntryDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
-                    personStatus.FosterCare_ProgramParticipationEndDate = _testDataHelper.GetExitDate(rnd, personStatus.FosterCare_ProgramParticipationStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
+                    personStatus.FosterCare_ProgramParticipationExitDate = _testDataHelper.GetExitDate(rnd, personStatus.FosterCare_ProgramParticipationStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
                 }
                 else
                 {
                     personStatus.FosterCare_ProgramParticipationStartDate = BaseProgramExitDate;
-                    personStatus.FosterCare_ProgramParticipationEndDate = BaseProgramExitDate;
+                    personStatus.FosterCare_ProgramParticipationExitDate = BaseProgramExitDate;
                 }
 
                 if (personStatus.HomelessnessStatus.Value == true)
                 {
                     personStatus.Homelessness_StatusStartDate = _testDataHelper.GetRandomDateInRange(rnd, s.EnrollmentEntryDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
-                    personStatus.Homelessness_StatusEndDate = _testDataHelper.GetExitDate(rnd, personStatus.Homelessness_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
+                    personStatus.Homelessness_StatusExitDate = _testDataHelper.GetExitDate(rnd, personStatus.Homelessness_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
 
                     personStatus.HomelessNightTimeResidence = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefHomelessNighttimeResidenceDistribution);
                     personStatus.HomelessNightTimeResidence_StartDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-5));
-                    personStatus.HomelessNightTimeResidence_EndDate = _testDataHelper.GetExitDate(rnd, personStatus.HomelessNightTimeResidence_StartDate.Value, BaseProgramExitDate);
+                    personStatus.HomelessNightTimeResidence_ExitDate = _testDataHelper.GetExitDate(rnd, personStatus.HomelessNightTimeResidence_StartDate.Value, BaseProgramExitDate);
 
                     personStatus.HomelessServicedIndicator = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.HomelessServicedProgramParticipationDistribution);
 
@@ -1247,20 +1249,20 @@ namespace generate.testdata.DataGenerators
                 else
                 {
                     personStatus.Homelessness_StatusStartDate = BaseProgramExitDate;
-                    personStatus.Homelessness_StatusEndDate = BaseProgramExitDate;
+                    personStatus.Homelessness_StatusExitDate = BaseProgramExitDate;
                 }
 
 
                 if (personStatus.ProgramType_Immigrant.Value == true)
                 {
                     personStatus.Immigrant_ProgramParticipationStartDate = _testDataHelper.GetRandomDateInRange(rnd, s.EnrollmentEntryDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
-                    personStatus.Immigrant_ProgramParticipationEndDate = _testDataHelper.GetExitDate(rnd, personStatus.Immigrant_ProgramParticipationStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
+                    personStatus.Immigrant_ProgramParticipationExitDate = _testDataHelper.GetExitDate(rnd, personStatus.Immigrant_ProgramParticipationStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
                     personStatus.ISO_639_2_NativeLanguage = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefLanguageDistribution);
                 }
                 else
                 {
                     personStatus.Immigrant_ProgramParticipationStartDate = BaseProgramExitDate;
-                    personStatus.Immigrant_ProgramParticipationEndDate = BaseProgramExitDate;
+                    personStatus.Immigrant_ProgramParticipationExitDate = BaseProgramExitDate;
                 }
 
                 if (personStatus.ProgramType_Section504.Value == true)
@@ -1271,7 +1273,7 @@ namespace generate.testdata.DataGenerators
                     var section504_endDate = _testDataHelper.GetExitDate(rnd, section504_startDate, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
 
                     personStatus.Section504_ProgramParticipationStartDate = section504_startDate;
-                    personStatus.Section504_ProgramParticipationEndDate = section504_endDate;
+                    personStatus.Section504_ProgramParticipationExitDate = section504_endDate;
 
                     var section504Disability = new core.Models.Staging.Disability()
                     {
@@ -1291,7 +1293,7 @@ namespace generate.testdata.DataGenerators
                         ResponsibleSchoolTypeTransportation = s.ResponsibleSchoolTypeTransportation,
                         SchoolIdentifierSea = s.SchoolIdentifierSea,
                         Disability_StatusStartDate = section504_startDate,
-                        Disability_StatusEndDate = section504_endDate,
+                        Disability_StatusExitDate = section504_endDate,
                         StudentIdentifierState = s.StudentIdentifierState
                     };
                     AllDisabilities.Add(section504Disability);
@@ -1299,40 +1301,40 @@ namespace generate.testdata.DataGenerators
                 else
                 {
                     personStatus.Section504_ProgramParticipationStartDate = BaseProgramExitDate;
-                    personStatus.Section504_ProgramParticipationEndDate = BaseProgramExitDate;
+                    personStatus.Section504_ProgramParticipationExitDate = BaseProgramExitDate;
                 }
 
                 if (personStatus.MigrantStatus.Value == true)
                 {
                     personStatus.Migrant_StatusStartDate = _testDataHelper.GetRandomDateInRange(rnd, s.EnrollmentEntryDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
-                    personStatus.Migrant_StatusEndDate = _testDataHelper.GetExitDate(rnd, personStatus.Migrant_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
+                    personStatus.Migrant_StatusExitDate = _testDataHelper.GetExitDate(rnd, personStatus.Migrant_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
                 }
                 else
                 {
                     personStatus.Migrant_StatusStartDate = BaseProgramExitDate;
-                    personStatus.Migrant_StatusEndDate = BaseProgramExitDate;
+                    personStatus.Migrant_StatusExitDate = BaseProgramExitDate;
                 }
 
                 if (personStatus.MilitaryConnectedStudentIndicator == "ActiveDuty" || personStatus.MilitaryConnectedStudentIndicator == "NationalGuardOrReserve")
                 {
                     personStatus.MilitaryConnected_StatusStartDate = _testDataHelper.GetRandomDateInRange(rnd, s.EnrollmentEntryDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
-                    personStatus.MilitaryConnected_StatusEndDate = _testDataHelper.GetExitDate(rnd, personStatus.MilitaryConnected_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
+                    personStatus.MilitaryConnected_StatusExitDate = _testDataHelper.GetExitDate(rnd, personStatus.MilitaryConnected_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
                 }
                 else
                 {
                     personStatus.MilitaryConnected_StatusStartDate = BaseProgramExitDate;
-                    personStatus.MilitaryConnected_StatusEndDate = BaseProgramExitDate;
+                    personStatus.MilitaryConnected_StatusExitDate = BaseProgramExitDate;
                 }
 
                 if (personStatus.PerkinsEnglishLearnerStatus == "1")
                 {
                     personStatus.PerkinsEnglishLearnerStatus_StatusStartDate = _testDataHelper.GetRandomDateInRange(rnd, s.EnrollmentEntryDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
-                    personStatus.PerkinsEnglishLearnerStatus_StatusEndDate = _testDataHelper.GetExitDate(rnd, personStatus.PerkinsEnglishLearnerStatus_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
+                    personStatus.PerkinsEnglishLearnerStatus_StatusExitDate = _testDataHelper.GetExitDate(rnd, personStatus.PerkinsEnglishLearnerStatus_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
                 }
                 else
                 {
                     personStatus.PerkinsEnglishLearnerStatus_StatusStartDate = BaseProgramExitDate;
-                    personStatus.PerkinsEnglishLearnerStatus_StatusEndDate = BaseProgramExitDate;
+                    personStatus.PerkinsEnglishLearnerStatus_StatusExitDate = BaseProgramExitDate;
                 }
 
                 AllPersonStatuses.Add(personStatus);
@@ -1375,19 +1377,19 @@ namespace generate.testdata.DataGenerators
                     // calendar, we must subtract a year here.
                     int age = (new DateTime(1, 1, 1) + span).Year - 1;
 
-                    sped.IDEAEducationalEnvironmentForEarlyChildhood = (age < 5 || (age == 5 && (s.GradeLevel == "MISSING" || s.GradeLevel == "PK"))) ? _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefIDEAEducationalEnvironmentForEarlyChildhoodDistribution) : null;
-                    sped.IDEAEducationalEnvironmentForSchoolAge = (age > 5 || (age == 5 && s.GradeLevel != "PK" && s.GradeLevel != "MISSING")) ? _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefIDEAEducationalEnvironmentForSchoolAgeDistribution) : null;
+                    sped.IdeaEducationalEnvironmentForEarlyChildhood = (age < 5 || (age == 5 && (s.GradeLevel == "MISSING" || s.GradeLevel == "PK"))) ? _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefIDEAEducationalEnvironmentForEarlyChildhoodDistribution) : null;
+                    sped.IdeaEducationalEnvironmentForSchoolAge = (age > 5 || (age == 5 && s.GradeLevel != "PK" && s.GradeLevel != "MISSING")) ? _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefIDEAEducationalEnvironmentForSchoolAgeDistribution) : null;
                     sped.SchoolIdentifierSea = s.SchoolIdentifierSea;
                     sped.LeaIdentifierSeaAccountability = s.LeaIdentifierSeaAccountability;
-                    sped.ProgramParticipationBeginDate = disabilityType.RecordStartDateTime;
+                    sped.ProgramParticipationStartDate = disabilityType.RecordStartDateTime;
                     sped.StudentIdentifierState = s.StudentIdentifierState;
                     ideaIndicator = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefIdeaIndicatorDistribution);
                     sped.SchoolYear = s.SchoolYear;
-                    sped.IDEAIndicator = ideaIndicator;
+                    sped.IdeaIndicator = ideaIndicator;
 
                     if (disabilityType.RecordEndDateTime.HasValue)
                     {
-                        sped.ProgramParticipationEndDate = disabilityType.RecordEndDateTime;
+                        sped.ProgramParticipationExitDate = disabilityType.RecordEndDateTime;
                         sped.SpecialEducationExitReason = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefSpecialEducationExitReasonDistribution);
                     }
 
@@ -1397,7 +1399,7 @@ namespace generate.testdata.DataGenerators
 
                 if ((personStatus.ProgramType_Section504.HasValue && personStatus.ProgramType_Section504.Value == true &&
                         rnd.Next(100) >= 50)
-                    || (sped.IDEAIndicator.HasValue && sped.IDEAIndicator.Value == true &&
+                    || (sped.IdeaIndicator.HasValue && sped.IdeaIndicator.Value == true &&
                         rnd.Next(100) >= 80))
                 {
                     var courseSectionStartDate = _testDataHelper.GetSessionStartDate(rnd, SchoolYear);
@@ -1458,14 +1460,14 @@ namespace generate.testdata.DataGenerators
                         LeaIdentifierSeaAccountability = s.LeaIdentifierSeaAccountability,
                         SchoolIdentifierSea = s.SchoolIdentifierSea,
                         StudentIdentifierState = s.StudentIdentifierState,
-                        ProgramParticipationBeginDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-5)),
+                        ProgramParticipationStartDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-5)),
                         TitleIIIAccountabilityProgressStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefTitleIiiAccountability),
                         SchoolYear = s.SchoolYear,
                     };
 
                     if (!_testDataHelper.GetWeightedSelection(rnd, _testDataProfile.ImmigrantTitleIIIProgramParticipantNowDistribution))
                     {
-                        prog.ProgramParticipationEndDate = _testDataHelper.GetExitDate(rnd, prog.ProgramParticipationBeginDate.Value, BaseProgramExitDate);
+                        prog.ProgramParticipationExitDate = _testDataHelper.GetExitDate(rnd, prog.ProgramParticipationStartDate.Value, BaseProgramExitDate);
                     }
 
                     if (_testDataHelper.GetWeightedSelection(rnd, _testDataProfile.ImmigrantTitleIIIProgramParticipantNowDistribution))
@@ -1494,8 +1496,8 @@ namespace generate.testdata.DataGenerators
 
                 if (titleI.TitleIIndicator != "05") // Anything but "Was Not Served"
                 {
-                    titleI.ProgramParticipationBeginDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-5));
-                    titleI.ProgramParticipationEndDate = _testDataHelper.GetExitDate(rnd, titleI.ProgramParticipationBeginDate.Value, BaseProgramExitDate);
+                    titleI.ProgramParticipationStartDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-5));
+                    titleI.ProgramParticipationExitDate = _testDataHelper.GetExitDate(rnd, titleI.ProgramParticipationStartDate.Value, BaseProgramExitDate);
 
                 }
 
@@ -1535,14 +1537,14 @@ namespace generate.testdata.DataGenerators
 
                 if (cte.CteParticipant.Value)
                 {
-                    cte.ProgramParticipationBeginDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-5));
+                    cte.ProgramParticipationStartDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-5));
                     cte.CteCompleter = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.CteCompleterDistribution);
                     cte.CteConcentrator = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.CteConcentratorDistribution);
 
                     if (!_testDataHelper.GetWeightedSelection(rnd, _testDataProfile.CteProgramParticipantNowDistribution))
                     {
-                        cte.ProgramParticipationEndDate = _testDataHelper.GetExitDate(rnd, cte.ProgramParticipationBeginDate.Value, BaseProgramExitDate);
-                        cte.DiplomaCredentialAwardDate = _testDataHelper.GetRandomDateInRange(rnd, cte.ProgramParticipationBeginDate.Value, cte.ProgramParticipationEndDate.Value);
+                        cte.ProgramParticipationExitDate = _testDataHelper.GetExitDate(rnd, cte.ProgramParticipationStartDate.Value, BaseProgramExitDate);
+                        cte.DiplomaCredentialAwardDate = _testDataHelper.GetRandomDateInRange(rnd, cte.ProgramParticipationStartDate.Value, cte.ProgramParticipationExitDate.Value);
                         /*cte.DiplomaCredentialType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.HighSchoolDiplomaTypeDistribution);*/
                     }
 
@@ -1580,18 +1582,18 @@ namespace generate.testdata.DataGenerators
 
                     if (nord.NeglectedOrDelinquentStatus.Value == true)
                     {
-                        nord.ProgramParticipationBeginDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-90));
+                        nord.ProgramParticipationStartDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-90));
                         nord.NeglectedOrDelinquentProgramType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefNeglectedOrDelinquentProgramTypeDistribution);
                         nord.NeglectedOrDelinquentProgramEnrollmentSubpart = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.NorDSubpartDistribution);
                         nord.NeglectedOrDelinquentLongTermStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.NorDLongTermStatusDistribution);
                         nord.ProgressLevel_Math = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefProgressLevelDistribution);
                         nord.ProgressLevel_Reading = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefProgressLevelDistribution);
-                        nord.ProgramParticipationEndDate = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.NorDExitingDistribution) ? BaseProgramExitDate.AddDays(-10) : (DateTime?)null;
+                        nord.ProgramParticipationExitDate = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.NorDExitingDistribution) ? BaseProgramExitDate.AddDays(-10) : (DateTime?)null;
                         nord.NeglectedProgramType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefNeglectedProgramTypeDistribution);
                         nord.DelinquentProgramType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefDelinquentProgramTypeDistribution);
                     }
 
-                    if (nord.ProgramParticipationEndDate.HasValue)
+                    if (nord.ProgramParticipationExitDate.HasValue)
                     {
                         nord.EdFactsAcademicOrCareerAndTechnicalOutcomeExitType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.NorDOutcomeExitDistribution);
                     }
@@ -1604,7 +1606,7 @@ namespace generate.testdata.DataGenerators
 
                     //if (_testDataHelper.GetWeightedSelection(rnd, _testDataProfile.NeglectedProgramParticipantNowDistribution))
                     //{
-                    //    nord.DiplomaCredentialAwardDate = cte.DiplomaCredentialAwardDate ?? _testDataHelper.GetExitDate(rnd, nord.ProgramParticipationBeginDate.Value, BaseProgramExitDate);
+                    //    nord.DiplomaCredentialAwardDate = cte.DiplomaCredentialAwardDate ?? _testDataHelper.GetExitDate(rnd, nord.ProgramParticipationStartDate.Value, BaseProgramExitDate);
                     //}
 
                     AllProgramParticipationNorD.Add(nord);
@@ -1693,7 +1695,7 @@ namespace generate.testdata.DataGenerators
                     EligibilityStatusForSchoolFoodServicePrograms = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.EligibilityStatusForSchoolFoodServiceProgramsDistribution),
                     EnglishLearnerStatus = Convert.ToBoolean(_testDataHelper.GetWeightedSelection(rnd, _testDataProfile.LepStatusDistribution)),
                     EnglishLearner_StatusStartDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate.AddYears(-6), s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate),
-                    EnglishLearner_StatusEndDate = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.LepExitingDistribution) ? BaseProgramExitDate : (DateTime?)null,
+                    EnglishLearner_StatusExitDate = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.LepExitingDistribution) ? BaseProgramExitDate : (DateTime?)null,
                     HomelessnessStatus = Convert.ToBoolean(_testDataHelper.GetWeightedSelection(rnd, _testDataProfile.HomelessProgramParticipantNowDistribution)),
                     MigrantStatus = Convert.ToBoolean(_testDataHelper.GetWeightedSelection(rnd, _testDataProfile.MigrantProgramParticipationDistribution)),
                     //MilitaryConnectedStudentIndicator = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.MilitaryConnectedStudentIndicatorDistribution) ? "1" : "0",
@@ -1709,34 +1711,34 @@ namespace generate.testdata.DataGenerators
                 if (personStatus.EconomicDisadvantageStatus.Value == true)
                 {
                     personStatus.EconomicDisadvantage_StatusStartDate = _testDataHelper.GetRandomDateInRange(rnd, s.EnrollmentEntryDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
-                    personStatus.EconomicDisadvantage_StatusEndDate = _testDataHelper.GetExitDate(rnd, personStatus.EconomicDisadvantage_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
+                    personStatus.EconomicDisadvantage_StatusExitDate = _testDataHelper.GetExitDate(rnd, personStatus.EconomicDisadvantage_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
                 }
                 else
                 {
                     personStatus.EconomicDisadvantage_StatusStartDate = BaseProgramExitDate;
-                    personStatus.EconomicDisadvantage_StatusEndDate = BaseProgramExitDate;
+                    personStatus.EconomicDisadvantage_StatusExitDate = BaseProgramExitDate;
                 }
 
 
                 if (personStatus.ProgramType_FosterCare.Value == true)
                 {
                     personStatus.FosterCare_ProgramParticipationStartDate = _testDataHelper.GetRandomDateInRange(rnd, s.EnrollmentEntryDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
-                    personStatus.FosterCare_ProgramParticipationEndDate = _testDataHelper.GetExitDate(rnd, personStatus.FosterCare_ProgramParticipationStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
+                    personStatus.FosterCare_ProgramParticipationExitDate = _testDataHelper.GetExitDate(rnd, personStatus.FosterCare_ProgramParticipationStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
                 }
                 else
                 {
                     personStatus.FosterCare_ProgramParticipationStartDate = BaseProgramExitDate;
-                    personStatus.FosterCare_ProgramParticipationEndDate = BaseProgramExitDate;
+                    personStatus.FosterCare_ProgramParticipationExitDate = BaseProgramExitDate;
                 }
 
                 if (personStatus.HomelessnessStatus.Value == true)
                 {
                     personStatus.Homelessness_StatusStartDate = _testDataHelper.GetRandomDateInRange(rnd, s.EnrollmentEntryDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
-                    personStatus.Homelessness_StatusEndDate = _testDataHelper.GetExitDate(rnd, personStatus.Homelessness_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
+                    personStatus.Homelessness_StatusExitDate = _testDataHelper.GetExitDate(rnd, personStatus.Homelessness_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
 
                     personStatus.HomelessNightTimeResidence = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefHomelessNighttimeResidenceDistribution);
                     personStatus.HomelessNightTimeResidence_StartDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-5));
-                    personStatus.HomelessNightTimeResidence_EndDate = _testDataHelper.GetExitDate(rnd, personStatus.HomelessNightTimeResidence_StartDate.Value, BaseProgramExitDate);
+                    personStatus.HomelessNightTimeResidence_ExitDate = _testDataHelper.GetExitDate(rnd, personStatus.HomelessNightTimeResidence_StartDate.Value, BaseProgramExitDate);
 
                     personStatus.HomelessServicedIndicator = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.HomelessServicedProgramParticipationDistribution);
 
@@ -1745,20 +1747,20 @@ namespace generate.testdata.DataGenerators
                 else
                 {
                     personStatus.Homelessness_StatusStartDate = BaseProgramExitDate;
-                    personStatus.Homelessness_StatusEndDate = BaseProgramExitDate;
+                    personStatus.Homelessness_StatusExitDate = BaseProgramExitDate;
                 }
 
 
                 if (personStatus.ProgramType_Immigrant.Value == true)
                 {
                     personStatus.Immigrant_ProgramParticipationStartDate = _testDataHelper.GetRandomDateInRange(rnd, s.EnrollmentEntryDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
-                    personStatus.Immigrant_ProgramParticipationEndDate = _testDataHelper.GetExitDate(rnd, personStatus.Immigrant_ProgramParticipationStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
+                    personStatus.Immigrant_ProgramParticipationExitDate = _testDataHelper.GetExitDate(rnd, personStatus.Immigrant_ProgramParticipationStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
                     personStatus.ISO_639_2_NativeLanguage = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefLanguageDistribution);
                 }
                 else
                 {
                     personStatus.Immigrant_ProgramParticipationStartDate = BaseProgramExitDate;
-                    personStatus.Immigrant_ProgramParticipationEndDate = BaseProgramExitDate;
+                    personStatus.Immigrant_ProgramParticipationExitDate = BaseProgramExitDate;
                 }
 
                 if (personStatus.ProgramType_Section504.Value == true)
@@ -1769,7 +1771,7 @@ namespace generate.testdata.DataGenerators
                     var section504_endDate = _testDataHelper.GetExitDate(rnd, section504_startDate, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
 
                     personStatus.Section504_ProgramParticipationStartDate = section504_startDate;
-                    personStatus.Section504_ProgramParticipationEndDate = section504_endDate;
+                    personStatus.Section504_ProgramParticipationExitDate = section504_endDate;
 
                     var section504Disability = new core.Models.Staging.Disability()
                     {
@@ -1789,7 +1791,7 @@ namespace generate.testdata.DataGenerators
                         ResponsibleSchoolTypeTransportation = s.ResponsibleSchoolTypeTransportation,
                         SchoolIdentifierSea = s.SchoolIdentifierSea,
                         Disability_StatusStartDate = section504_startDate,
-                        Disability_StatusEndDate = section504_endDate,
+                        Disability_StatusExitDate = section504_endDate,
                         StudentIdentifierState = s.StudentIdentifierState
                     };
                     AllDisabilities.Add(section504Disability);
@@ -1797,40 +1799,40 @@ namespace generate.testdata.DataGenerators
                 else
                 {
                     personStatus.Section504_ProgramParticipationStartDate = BaseProgramExitDate;
-                    personStatus.Section504_ProgramParticipationEndDate = BaseProgramExitDate;
+                    personStatus.Section504_ProgramParticipationExitDate = BaseProgramExitDate;
                 }
 
                 if (personStatus.MigrantStatus.Value == true)
                 {
                     personStatus.Migrant_StatusStartDate = _testDataHelper.GetRandomDateInRange(rnd, s.EnrollmentEntryDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
-                    personStatus.Migrant_StatusEndDate = _testDataHelper.GetExitDate(rnd, personStatus.Migrant_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
+                    personStatus.Migrant_StatusExitDate = _testDataHelper.GetExitDate(rnd, personStatus.Migrant_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
                 }
                 else
                 {
                     personStatus.Migrant_StatusStartDate = BaseProgramExitDate;
-                    personStatus.Migrant_StatusEndDate = BaseProgramExitDate;
+                    personStatus.Migrant_StatusExitDate = BaseProgramExitDate;
                 }
 
                 if (personStatus.MilitaryConnectedStudentIndicator == "ActiveDuty" || personStatus.MilitaryConnectedStudentIndicator == "NationalGuardOrReserve")
                 {
                     personStatus.MilitaryConnected_StatusStartDate = _testDataHelper.GetRandomDateInRange(rnd, s.EnrollmentEntryDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
-                    personStatus.MilitaryConnected_StatusEndDate = _testDataHelper.GetExitDate(rnd, personStatus.MilitaryConnected_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
+                    personStatus.MilitaryConnected_StatusExitDate = _testDataHelper.GetExitDate(rnd, personStatus.MilitaryConnected_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
                 }
                 else
                 {
                     personStatus.MilitaryConnected_StatusStartDate = BaseProgramExitDate;
-                    personStatus.MilitaryConnected_StatusEndDate = BaseProgramExitDate;
+                    personStatus.MilitaryConnected_StatusExitDate = BaseProgramExitDate;
                 }
 
                 if (personStatus.PerkinsEnglishLearnerStatus == "1")
                 {
                     personStatus.PerkinsEnglishLearnerStatus_StatusStartDate = _testDataHelper.GetRandomDateInRange(rnd, s.EnrollmentEntryDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
-                    personStatus.PerkinsEnglishLearnerStatus_StatusEndDate = _testDataHelper.GetExitDate(rnd, personStatus.PerkinsEnglishLearnerStatus_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
+                    personStatus.PerkinsEnglishLearnerStatus_StatusExitDate = _testDataHelper.GetExitDate(rnd, personStatus.PerkinsEnglishLearnerStatus_StatusStartDate.Value, s.EnrollmentExitDate.HasValue ? s.EnrollmentExitDate.Value : BaseProgramExitDate);
                 }
                 else
                 {
                     personStatus.PerkinsEnglishLearnerStatus_StatusStartDate = BaseProgramExitDate;
-                    personStatus.PerkinsEnglishLearnerStatus_StatusEndDate = BaseProgramExitDate;
+                    personStatus.PerkinsEnglishLearnerStatus_StatusExitDate = BaseProgramExitDate;
                 }
 
                 AllPersonStatuses.Add(personStatus);
@@ -1861,19 +1863,19 @@ namespace generate.testdata.DataGenerators
                     // calendar, we must subtract a year here.
                     int age = (new DateTime(1, 1, 1) + span).Year - 1;
 
-                    sped.IDEAEducationalEnvironmentForEarlyChildhood = (age < 5 || (age == 5 && (s.GradeLevel == "MISSING" || s.GradeLevel == "PK"))) ? _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefIDEAEducationalEnvironmentForEarlyChildhoodDistribution) : null;
-                    sped.IDEAEducationalEnvironmentForSchoolAge = (age > 5 || (age == 5 && s.GradeLevel != "PK" && s.GradeLevel != "MISSING")) ? _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefIDEAEducationalEnvironmentForSchoolAgeDistribution) : null;
+                    sped.IdeaEducationalEnvironmentForEarlyChildhood = (age < 5 || (age == 5 && (s.GradeLevel == "MISSING" || s.GradeLevel == "PK"))) ? _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefIDEAEducationalEnvironmentForEarlyChildhoodDistribution) : null;
+                    sped.IdeaEducationalEnvironmentForSchoolAge = (age > 5 || (age == 5 && s.GradeLevel != "PK" && s.GradeLevel != "MISSING")) ? _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefIDEAEducationalEnvironmentForSchoolAgeDistribution) : null;
                     sped.SchoolIdentifierSea = s.SchoolIdentifierSea;
                     sped.LeaIdentifierSeaAccountability = s.LeaIdentifierSeaAccountability;
-                    sped.ProgramParticipationBeginDate = disabilityType.RecordStartDateTime;
+                    sped.ProgramParticipationStartDate = disabilityType.RecordStartDateTime;
                     sped.StudentIdentifierState = s.StudentIdentifierState;
                     ideaIndicator = true;
-                    sped.IDEAIndicator = ideaIndicator;
+                    sped.IdeaIndicator = ideaIndicator;
                     sped.SchoolYear = SchoolYear.ToString();
 
                     if (disabilityType.RecordEndDateTime.HasValue)
                     {
-                        sped.ProgramParticipationEndDate = disabilityType.RecordEndDateTime;
+                        sped.ProgramParticipationExitDate = disabilityType.RecordEndDateTime;
                         sped.SpecialEducationExitReason = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefSpecialEducationExitReasonDistribution);
                     }
 
@@ -1883,7 +1885,7 @@ namespace generate.testdata.DataGenerators
 
                 if ((personStatus.ProgramType_Section504.HasValue && personStatus.ProgramType_Section504.Value == true &&
                         rnd.Next(100) >= 50)
-                    || (sped.IDEAIndicator.HasValue && sped.IDEAIndicator.Value == true &&
+                    || (sped.IdeaIndicator.HasValue && sped.IdeaIndicator.Value == true &&
                         rnd.Next(100) >= 80))
                 {
                     var courseSectionStartDate = _testDataHelper.GetSessionStartDate(rnd, SchoolYear);
@@ -1944,13 +1946,13 @@ namespace generate.testdata.DataGenerators
                         LeaIdentifierSeaAccountability = s.LeaIdentifierSeaAccountability,
                         SchoolIdentifierSea = s.SchoolIdentifierSea,
                         StudentIdentifierState = s.StudentIdentifierState,
-                        ProgramParticipationBeginDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-5)),
+                        ProgramParticipationStartDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-5)),
                         TitleIIIAccountabilityProgressStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefTitleIiiAccountability),
                     };
 
                     if (!_testDataHelper.GetWeightedSelection(rnd, _testDataProfile.ImmigrantTitleIIIProgramParticipantNowDistribution))
                     {
-                        prog.ProgramParticipationEndDate = _testDataHelper.GetExitDate(rnd, prog.ProgramParticipationBeginDate.Value, BaseProgramExitDate);
+                        prog.ProgramParticipationExitDate = _testDataHelper.GetExitDate(rnd, prog.ProgramParticipationStartDate.Value, BaseProgramExitDate);
                     }
 
                     if (_testDataHelper.GetWeightedSelection(rnd, _testDataProfile.ImmigrantTitleIIIProgramParticipantNowDistribution))
@@ -1976,8 +1978,8 @@ namespace generate.testdata.DataGenerators
 
                 if (titleI.TitleIIndicator != "05") // Anything but "Was Not Served"
                 {
-                    titleI.ProgramParticipationBeginDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-5));
-                    titleI.ProgramParticipationEndDate = _testDataHelper.GetExitDate(rnd, titleI.ProgramParticipationBeginDate.Value, BaseProgramExitDate);
+                    titleI.ProgramParticipationStartDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-5));
+                    titleI.ProgramParticipationExitDate = _testDataHelper.GetExitDate(rnd, titleI.ProgramParticipationStartDate.Value, BaseProgramExitDate);
 
                 }
 
@@ -2017,14 +2019,14 @@ namespace generate.testdata.DataGenerators
 
                 if (cte.CteParticipant.Value)
                 {
-                    cte.ProgramParticipationBeginDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-5));
+                    cte.ProgramParticipationStartDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-5));
                     cte.CteCompleter = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.CteCompleterDistribution);
                     cte.CteConcentrator = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.CteConcentratorDistribution);
 
                     if (!_testDataHelper.GetWeightedSelection(rnd, _testDataProfile.CteProgramParticipantNowDistribution))
                     {
-                        cte.ProgramParticipationEndDate = _testDataHelper.GetExitDate(rnd, cte.ProgramParticipationBeginDate.Value, BaseProgramExitDate);
-                        cte.DiplomaCredentialAwardDate = _testDataHelper.GetRandomDateInRange(rnd, cte.ProgramParticipationBeginDate.Value, cte.ProgramParticipationEndDate.Value);
+                        cte.ProgramParticipationExitDate = _testDataHelper.GetExitDate(rnd, cte.ProgramParticipationStartDate.Value, BaseProgramExitDate);
+                        cte.DiplomaCredentialAwardDate = _testDataHelper.GetRandomDateInRange(rnd, cte.ProgramParticipationStartDate.Value, cte.ProgramParticipationExitDate.Value);
                         /*cte.DiplomaCredentialType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.HighSchoolDiplomaTypeDistribution);*/
                     }
 
@@ -2061,16 +2063,16 @@ namespace generate.testdata.DataGenerators
 
                     if (nord.NeglectedOrDelinquentStatus.Value == true)
                     {
-                        nord.ProgramParticipationBeginDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-90));
+                        nord.ProgramParticipationStartDate = _testDataHelper.GetRandomDateInRange(rnd, BaseProgramEntryDate, BaseProgramExitDate.AddDays(-90));
                         nord.NeglectedOrDelinquentProgramType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefNeglectedOrDelinquentProgramTypeDistribution);
                         nord.NeglectedOrDelinquentProgramEnrollmentSubpart = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.NorDSubpartDistribution);
                         nord.NeglectedOrDelinquentLongTermStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.NorDLongTermStatusDistribution);
                         nord.ProgressLevel_Math = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefProgressLevelDistribution);
                         nord.ProgressLevel_Reading = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefProgressLevelDistribution);
-                        nord.ProgramParticipationEndDate = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.NorDExitingDistribution) ? BaseProgramExitDate.AddDays(-10) : (DateTime?)null;
+                        nord.ProgramParticipationExitDate = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.NorDExitingDistribution) ? BaseProgramExitDate.AddDays(-10) : (DateTime?)null;
                     }
 
-                    if (nord.ProgramParticipationEndDate.HasValue)
+                    if (nord.ProgramParticipationExitDate.HasValue)
                     {
                         nord.EdFactsAcademicOrCareerAndTechnicalOutcomeExitType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.NorDOutcomeExitDistribution);
                     }
@@ -2083,7 +2085,7 @@ namespace generate.testdata.DataGenerators
 
                     //if (_testDataHelper.GetWeightedSelection(rnd, _testDataProfile.NeglectedProgramParticipantNowDistribution))
                     //{
-                    //    nord.DiplomaCredentialAwardDate = cte.DiplomaCredentialAwardDate ?? _testDataHelper.GetExitDate(rnd, nord.ProgramParticipationBeginDate.Value, BaseProgramExitDate);
+                    //    nord.DiplomaCredentialAwardDate = cte.DiplomaCredentialAwardDate ?? _testDataHelper.GetExitDate(rnd, nord.ProgramParticipationStartDate.Value, BaseProgramExitDate);
                     //}
 
                     AllProgramParticipationNorD.Add(nord);
@@ -2188,9 +2190,10 @@ namespace generate.testdata.DataGenerators
                         AssessmentTypeAdministered = assessmentAdministration.AssessmentTypeAdministered,
                         AssessmentTypeAdministeredToEnglishLearners = assessmentAdministration.AssessmentTypeAdministeredToEnglishLearners,
                         AssessmentRegistrationParticipationIndicator = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefAssessmentParticipationIndicatorDistribution) == "Participated" ? true : false,
-                        // - These are 2 new fields that are being added to staging.AssessmentResult
                         AssessmentAccommodationCategory = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.AssessmentAccommodationCategoryDistribution),
-                        AccommodationType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.AssessmentAccommodationTypeDistribution),
+                        // - These are 2 new fields that are being added to staging.AssessmentResult
+                        AccessibilityFeatureType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.AccessibilityFeatureTypeDistribution),
+                        AccessibilityFeatureApplicationType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.AccessibilityFeatureApplicationTypeDistribution),
 
                         AssessmentTitle = assessmentAdministration.AssessmentTitle,
                         AssessmentType = assessmentAdministration.AssessmentType,
@@ -2410,7 +2413,7 @@ namespace generate.testdata.DataGenerators
             testData.K12Organizations.ForEach(o =>
             {
                 //FS222 column
-                o.LEA_TitleIProgramType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefTitleIProgramTypeDistribution);
+                o.Lea_TitleIProgramType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefTitleIProgramTypeDistribution);
 
                 o.School_TitleISchoolStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefTitleIschoolStatusDistribution);
                 o.School_GunFreeSchoolsActReportingStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefGunFreeSchoolsActReportingStatusDistribution);

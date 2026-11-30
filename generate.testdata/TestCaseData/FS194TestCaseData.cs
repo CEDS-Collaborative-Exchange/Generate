@@ -16,7 +16,7 @@ namespace generate.testdata.TestCaseData
             //Test data for FS194 test
             // Need Homeless student records associated with LEAs that are McKinney Vento subgrant recipients
 
-            var testLEA = testData.K12Organizations.Find(k => k.LEA_McKinneyVentoSubgrantRecipient == true);
+            var testLEA = testData.K12Organizations.Find(k => k.Lea_McKinneyVentoSubgrantRecipient == true);
 
             var firstK12Enrollment = new K12Enrollment()
             {
@@ -52,10 +52,10 @@ namespace generate.testdata.TestCaseData
                 SchoolYear = (schoolYear).ToString(),
                 HomelessnessStatus = true,
                 Homelessness_StatusStartDate = DateTime.Parse("8/25/" + (schoolYear - 1).ToString()),
-                Homelessness_StatusEndDate = DateTime.Parse("6/30/" + (schoolYear).ToString()),
+                Homelessness_StatusExitDate = DateTime.Parse("6/30/" + (schoolYear).ToString()),
                 HomelessNightTimeResidence = "HotelMotel_1",
                 HomelessNightTimeResidence_StartDate = DateTime.Parse("8/25/" + (schoolYear - 1).ToString()),
-                HomelessNightTimeResidence_EndDate = DateTime.Parse("6/30/" + (schoolYear).ToString()),
+                HomelessNightTimeResidence_ExitDate = DateTime.Parse("6/30/" + (schoolYear).ToString()),
                 HomelessUnaccompaniedYouth = true,
                 HomelessServicedIndicator = true
             };

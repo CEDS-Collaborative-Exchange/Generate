@@ -1,6 +1,6 @@
 Param(
-  [string] $version = "13.3",
-  [string] $sqlServer = "(localdb)\MSSQLLocalDB",
+  [string] $version = "14.0",
+  [string] $sqlServer = "localhost\MSSQLSERVER01",
   [string] $db = "generate",
   [string] $user,
   [string] $password)

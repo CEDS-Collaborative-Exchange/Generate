@@ -1,4 +1,4 @@
-CREATE PROCEDURE [App].[FS118_TestCase]	
+ALTER PROCEDURE [App].[FS118_TestCase]	
 	@SchoolYear SMALLINT
 AS
 BEGIN
@@ -90,12 +90,12 @@ BEGIN
 			, SchoolIdentifierSea
 			, EnglishLearnerStatus
 			, EnglishLearner_StatusStartDate
-			, EnglishLearner_StatusEndDate
+			, EnglishLearner_StatusExitDate
 		INTO #tempELStatus
 		FROM Staging.PersonStatus
 
 	-- Create Index for #tempELStatus 
-		CREATE INDEX IX_tempELStatus ON #tempELStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Englishlearner_StatusStartDate, EnglishLearner_StatusEndDate)
+		CREATE INDEX IX_tempELStatus ON #tempELStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Englishlearner_StatusStartDate, EnglishLearner_StatusExitDate)
 
 	--Pull the Migrant Status into a temp table
 		SELECT DISTINCT 
@@ -104,12 +104,12 @@ BEGIN
 			, SchoolIdentifierSea
 			, MigrantStatus
 			, Migrant_StatusStartDate
-			, Migrant_StatusEndDate
+			, Migrant_StatusExitDate
 		INTO #tempMigrantStatus
 		FROM Staging.PersonStatus
 
 	-- Create Index for #tempMigrantStatus 
-		CREATE INDEX IX_tempMigrantStatus ON #tempMigrantStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Migrant_StatusStartDate, Migrant_StatusEndDate)
+		CREATE INDEX IX_tempMigrantStatus ON #tempMigrantStatus(StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, Migrant_StatusStartDate, Migrant_StatusExitDate)
 
 
 	--Get the LEAs that should not be reported against
@@ -148,7 +148,7 @@ BEGIN
 			WHEN 'Female_1'	THEN 'F'
 			ELSE 'MISSING'
 		END AS SexEdFactsCode
-		, idea.ProgramParticipationEndDate
+		, idea.ProgramParticipationExitDate
 		--, spr.RaceMap
 		, rdr.RaceEdFactsCode
 	--English Learner Status
@@ -202,6 +202,14 @@ BEGIN
 		END AS MigrantStatusEdFactsCode
 	INTO #C118Staging
 	FROM Staging.K12Enrollment ske
+	-- Mirrors the real migration's DimLeas resolution (Staging.Staging-to-FactK12StudentCounts
+	-- resolves LeaId via RDS.DimLeas, which is sourced from Staging.K12Organization) - an
+	-- enrollment row whose LEA identifier doesn't exist in K12Organization at all never
+	-- produces a valid LeaId, so the real report drops it. A handful of malformed test
+	-- students (e.g. CID4771118, CIID398600) reference LEA codes with no K12Organization
+	-- row, which inflated this test's counts relative to the real migrated data.
+	JOIN Staging.K12Organization sko118
+		ON ske.LeaIdentifierSeaAccountability = sko118.LeaIdentifierSea
 	--homeless
 	JOIN Staging.PersonStatus hmStatus
 		ON ske.StudentIdentifierState = hmStatus.StudentIdentifierState
@@ -219,7 +227,7 @@ BEGIN
 		ON ske.StudentIdentifierState = idea.StudentIdentifierState
 		AND ISNULL(ske.LeaIdentifierSeaAccountability, '') = ISNULL(idea.LeaIdentifierSeaAccountability, '')
 		AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(idea.SchoolIdentifierSea, '')
-		AND hmStatus.Homelessness_StatusStartDate BETWEEN idea.ProgramParticipationBeginDate AND ISNULL(idea.ProgramParticipationEndDate, @SYEnd)
+		AND hmStatus.Homelessness_StatusStartDate BETWEEN idea.ProgramParticipationStartDate AND ISNULL(idea.ProgramParticipationExitDate, @SYEnd)
 		AND idea.IDEAIndicator = 1
 	--idea disability type			
 	LEFT JOIN Staging.IdeaDisabilityType sidt	
@@ -234,13 +242,13 @@ BEGIN
 		ON hmStatus.StudentIdentifierState = el.StudentIdentifierState
 		AND ISNULL(hmStatus.LeaIdentifierSeaAccountability, '') = ISNULL(el.LeaIdentifierSeaAccountability, '') 
 		AND ISNULL(hmStatus.SchoolIdentifierSea, '') = ISNULL(el.SchoolIdentifierSea, '')
-		AND hmStatus.Homelessness_StatusStartDate BETWEEN el.EnglishLearner_StatusStartDate AND ISNULL(el.EnglishLearner_StatusEndDate, @SYEnd)
+		AND hmStatus.Homelessness_StatusStartDate BETWEEN el.EnglishLearner_StatusStartDate AND ISNULL(el.EnglishLearner_StatusExitDate, @SYEnd)
 	--migratory status	
 	LEFT JOIN #tempMigrantStatus migrant
 		ON hmStatus.StudentIdentifierState = migrant.StudentIdentifierState
 		AND ISNULL(hmStatus.LeaIdentifierSeaAccountability, '') = ISNULL(migrant.LeaIdentifierSeaAccountability, '')
 		AND ISNULL(hmStatus.SchoolIdentifierSea, '') = ISNULL(migrant.SchoolIdentifierSea, '')
-		AND hmStatus.Homelessness_StatusStartDate BETWEEN migrant.Migrant_StatusStartDate AND ISNULL(migrant.Migrant_StatusEndDate, @SYEnd)
+		AND hmStatus.Homelessness_StatusStartDate BETWEEN migrant.Migrant_StatusStartDate AND ISNULL(migrant.Migrant_StatusExitDate, @SYEnd)
 	--race	
 	LEFT JOIN Staging.K12PersonRace spr
 		ON spr.StudentIdentifierState = ske.StudentIdentifierState
@@ -253,10 +261,13 @@ BEGIN
 		ON (ske.HispanicLatinoEthnicity = 1 and rdr.RaceEdFactsCode = 'HI7')
 			OR (ske.HispanicLatinoEthnicity = 0 AND replace(spr.RaceType, '_1', '') = rdr.RaceCode)
 
-	WHERE hmStatus.HomelessnessStatus = 1 
+	-- Mirrors the real report's #categorySet filter (dgl.GradeLevelEdFactsCode NOT IN
+	-- ('AE','13','UG')) in RDS.Get_CountSQL for 118-*-CSB/CSF/CSG/etc: ABE is NOT excluded
+	-- there, and there is no StudentIdentifierState pattern filter at all. Both extra
+	-- conditions here were under-counting relative to the real migrated data.
+	WHERE hmStatus.HomelessnessStatus = 1
 			AND hmStatus.Homelessness_StatusStartDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEnd)
-			AND isnull(ske.GradeLevel, 'xx') not in ('AE', 'ABE', '13', 'UG', 'AE_1', 'ABE_1', '13_1', 'UG_1')
-			AND ske.StudentIdentifierState not like ('%CI%')
+			AND isnull(ske.GradeLevel, 'xx') not in ('AE', '13', 'UG', 'AE_1', '13_1', 'UG_1')
 
 	/**********************************************************************
 		Test Case 1:
@@ -266,12 +277,14 @@ BEGIN
 	select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState ORDER BY EnrollmentEntryDate) as 'rownum' 
 	from #C118Staging
 	)
-	SELECT 
+	SELECT
 		GradeLevelEdFactsCode
 		, COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 	INTO #S_CSA
-	FROM cte 
-	WHERE GradeLevelEdFactsCode not in ('PK', 'PK_1','MISSING')
+	FROM cte
+	-- Mirrors #cat_GRADELEVEL in the real 118-sea-CSA query, which restricts to
+	-- KG-12/3TO5NOTK (via CategoryOptions) - ABE is not one of those options.
+	WHERE GradeLevelEdFactsCode not in ('PK', 'PK_1','MISSING','ABE','ABE_1')
 		AND rownum = 1
 	GROUP BY GradeLevelEdFactsCode
 
@@ -672,12 +685,14 @@ BEGIN
 		GradeLevelEdFactsCode
 		, s.LeaIdentifierSeaAccountability
 		, COUNT(DISTINCT StudentIdentifierState) AS StudentCount
-	INTO #L_CSA 
+	INTO #L_CSA
 	FROM cte s
 	LEFT JOIN #excludedLeas elea
 		ON s.LeaIdentifierSeaAccountability = elea.LeaIdentifierSeaAccountability
+	-- Mirrors #cat_GRADELEVEL in the real 118-lea-CSA query, which restricts to
+	-- KG-12/3TO5NOTK (via CategoryOptions) - ABE is not one of those options.
 	WHERE elea.LeaIdentifierSeaAccountability IS NULL -- exclude non reported LEAs
-		AND GradeLevelEdFactsCode not in ('PK', 'PK_1','MISSING')
+		AND GradeLevelEdFactsCode not in ('PK', 'PK_1','MISSING','ABE','ABE_1')
 		AND rownum = 1
 	GROUP BY GradeLevelEdFactsCode
 		, s.LeaIdentifierSeaAccountability
