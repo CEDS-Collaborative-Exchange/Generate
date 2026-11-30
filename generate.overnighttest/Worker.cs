@@ -40,6 +40,13 @@ namespace generate.overnighttest
         private IServiceProvider? serviceProvider;
         private int schoolyear = DateTime.Now.Year;
 
+        /// <summary>
+        /// In-process Hangfire server that executes the migration jobs this tool enqueues.
+        /// Kept alive for the whole run (disposed at the end of Start) so the run does not
+        /// depend on a separate generate.background instance being up against the same database.
+        /// </summary>
+        private BackgroundJobServer? hangfireServer;
+
         private static readonly string[] RequiredDataConnectionNames =
         [
             "AppDbContextConnection",
@@ -251,13 +258,20 @@ namespace generate.overnighttest
             //GlobalConfiguration.Configuration.UseSqlServerStorage("Server=(localdb)\\MSSQLLocalDB;Database=Generate;Trusted_Connection=true;MultipleActiveResultSets=true;trustServerCertificate=true;", new SqlServerStorageOptions { CommandTimeout = TimeSpan.FromHours(8) });
             //GlobalConfiguration.Configuration.UseSqlServerStorage("Server=10.0.2.10;Database=generate-test;User ID=generate;Password=78h&LUogZ#qvZ9i;MultipleActiveResultSets=true;trustServerCertificate=true;Connect Timeout=300;", new SqlServerStorageOptions { CommandTimeout = TimeSpan.FromHours(8) });
 
-            using var server = new BackgroundJobServer(
-            new BackgroundJobServerOptions
-            {
-                WorkerCount = 1
-            });
+            // Resolve job types (IAppRepository, IFactReportRepository, ...) from this tool's DI container.
+            GlobalConfiguration.Configuration.UseActivator(
+                new ServiceProviderJobActivator(serviceProvider.GetRequiredService<IServiceScopeFactory>()));
 
-            Console.WriteLine("Hangfire Server started. Press Ctrl+C to exit.");
+            // Match generate.background (Program.cs): no automatic retries, so a failed migration job
+            // fails once instead of silently re-running up to 10 times with back-off. Hangfire's
+            // built-in AutomaticRetryAttribute (10 attempts) is removed first so only this one applies.
+            foreach (var retryFilter in GlobalJobFilters.Filters.Where(f => f.Instance is AutomaticRetryAttribute).ToList())
+            {
+                GlobalJobFilters.Filters.Remove(retryFilter.Instance);
+            }
+            GlobalJobFilters.Filters.Add(new AutomaticRetryAttribute { Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete });
+
+            // The Hangfire server itself is only started when a migration is requested (see StartHangfireServer).
 
 
         }
@@ -298,9 +312,12 @@ namespace generate.overnighttest
                 // Console.Error.WriteLine(ex.ToString());
                 ExitWithCode(EXIT_CODES.Start, ex);
             }
-
-
-
+            finally
+            {
+                // Stop the in-process Hangfire server gracefully (lets an in-flight job finish
+                // its current step and removes this server from the Hangfire servers list).
+                hangfireServer?.Dispose();
+            }
         }
 
         /// <summary>
@@ -458,6 +475,16 @@ namespace generate.overnighttest
                 // Only report that came in to be locked or if all report everthing to be locked, GenerateReports.isLocked = 1
                 toggleReportLock(1, factsToMigrate, isFactType);
                 Console.Out.WriteLine("Inside RunMigration");
+                // Refuse to run if another Hangfire server (e.g. generate.background) is processing jobs
+                // against this database; otherwise it could pick up some of this run's jobs.
+                EnsureNoOtherHangfireServersAreActive();
+                StartHangfireServer();
+
+                // Clear the status left by the previous run before enqueueing, so the poll below
+                // can only see 'success'/'error' written by this run's jobs (a stale 'success'
+                // would otherwise pass after the first poll, a stale 'error' fail immediately).
+                ResetMigrationStatusToPending("report");
+
                 IMigrationService migrationService = serviceProvider!.GetRequiredService<IMigrationService>();
                 //Console.Out.WriteLine("migrationService is present:" + migrationService);
                 migrationService.MigrateData("report");
@@ -512,6 +539,71 @@ namespace generate.overnighttest
 
             }
 
+        }
+
+        /// <summary>
+        /// A server whose last heartbeat is within this window is treated as running. Hangfire
+        /// servers heartbeat every 30 seconds, so this tolerates a few missed beats while still
+        /// ignoring stale entries left behind by a process that was killed.
+        /// </summary>
+        private static readonly TimeSpan ActiveServerHeartbeatWindow = TimeSpan.FromMinutes(2);
+
+        /// <summary>
+        /// Throws if any Hangfire server has sent a heartbeat to this job storage recently.
+        /// Must be called before this tool starts its own server, so every match is another process
+        /// (typically generate.background) that would compete for the migration jobs.
+        /// </summary>
+        private static void EnsureNoOtherHangfireServersAreActive()
+        {
+            var activeSince = DateTime.UtcNow - ActiveServerHeartbeatWindow;
+            var activeServers = JobStorage.Current.GetMonitoringApi().Servers()
+                .Where(s => s.Heartbeat.HasValue && s.Heartbeat.Value >= activeSince)
+                .Select(s => s.Name)
+                .ToList();
+
+            if (activeServers.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"Another Hangfire server is active against this database ({string.Join(", ", activeServers)}). " +
+                    "Stop generate.background (or point the overnight test at a database no background uses) and rerun, " +
+                    "so the migration jobs are processed only by this run.");
+            }
+        }
+
+        /// <summary>
+        /// Starts the in-process Hangfire server that executes this run's migration jobs.
+        /// It is kept in a field (not a `using` local) so it outlives this method, and is disposed at the end of Start().
+        /// </summary>
+        private void StartHangfireServer()
+        {
+            hangfireServer = new BackgroundJobServer(
+                new BackgroundJobServerOptions
+                {
+                    WorkerCount = 1
+                });
+
+            Console.WriteLine("Hangfire Server started; it will process migration jobs for the rest of this run.");
+        }
+
+        /// <summary>
+        /// Sets App.DataMigrations for the given migration type back to 'pending'.
+        /// Done directly (not via IAppRepository.StartMigration) so it does not write an extra
+        /// "Migration Started" row to App.DataMigrationHistories; the job itself logs that.
+        /// </summary>
+        private void ResetMigrationStatusToPending(string dataMigrationTypeCode)
+        {
+            using var scope = serviceProvider!.CreateScope();
+            var appContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+            var pendingStatus = appContext.Set<generate.core.Models.App.DataMigrationStatus>()
+                .Single(s => s.DataMigrationStatusCode == "pending");
+            var dataMigration = appContext.Set<generate.core.Models.App.DataMigration>()
+                .Single(m => m.DataMigrationType.DataMigrationTypeCode == dataMigrationTypeCode);
+
+            dataMigration.DataMigrationStatusId = pendingStatus.DataMigrationStatusId;
+            appContext.SaveChanges();
+
+            Console.WriteLine($"Reset '{dataMigrationTypeCode}' migration status to 'pending'.");
         }
 
         /// <summary>
