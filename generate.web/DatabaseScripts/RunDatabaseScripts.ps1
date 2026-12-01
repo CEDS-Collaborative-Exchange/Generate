@@ -1,5 +1,5 @@
 Param(
-  [string] $version = "14.1",
+  [string] $version = "14.2_prerelease",
   [string] $sqlServer = "localhost\MSSQLSERVER01",
   [string] $db = "generate",
   [string] $user,
