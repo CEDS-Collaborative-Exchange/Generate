@@ -268,49 +268,51 @@ namespace generate.infrastructure.Repositories.App
                 //_context.Database.SetCommandTimeout(oldTimeOut);
 
                 using (var command = connection.CreateCommand())
+                using (var watcherStop = new CancellationTokenSource())
                 {
-
-                    Action cancelWithGrace = () =>
-                    {
-                        try
-                        {
-                            command.Cancel();
-                            source.Cancel();
-                        }
-                        catch (System.Exception ex)
-                        {
-                            Console.Error.WriteLine($"Exception called canceWithGrace:{ex}");
-                        }
-
-                    };
-
+                    // Hangfire only signals deletion/shutdown through the job token, so poll it and
+                    // cancel the running SQL command when it fires. The watcher is stopped as soon as
+                    // the command returns, because Hangfire disposes the job token when the job ends.
+                    Task watcher = Task.CompletedTask;
                     if (jobCancellationToken != null)
                     {
-                        Task.Run(() =>
+                        var stopToken = watcherStop.Token;
+                        watcher = Task.Run(() =>
                         {
                             try
                             {
-                                while (true)
+                                while (!stopToken.WaitHandle.WaitOne(1000))
                                 {
-                                    Thread.Sleep(1000);
                                     jobCancellationToken.ThrowIfCancellationRequested();
                                 }
                             }
-                            catch (Exception ex)
+                            catch (OperationCanceledException)
                             {
-                                Console.Error.WriteLine($"Cancellation called :{ex}");
-                                // command.Cancel();
-                                // this.source.Cancel();
-                                cancelWithGrace();
+                                // Job was deleted/aborted or the server is shutting down.
+                                if (!stopToken.IsCancellationRequested)
+                                {
+                                    Console.Error.WriteLine($"Cancellation requested for {dataMigrationTypeCode} migration; cancelling Migrate_Data.");
+                                    try { command.Cancel(); } catch (Exception cancelEx) { Console.Error.WriteLine($"Failed to cancel Migrate_Data: {cancelEx.Message}"); }
+                                }
                             }
-                        }, source.Token);
+                            catch (ObjectDisposedException)
+                            {
+                                // Job already finished and Hangfire disposed its token — nothing to cancel.
+                            }
+                        });
                     }
-                    command.CommandTimeout = 300000;
-                    command.CommandText = "EXEC app.Migrate_Data";
-                    //Console.WriteLine("Executing Migrate_Data stored proc");
-                    command.ExecuteNonQueryAsync().GetAwaiter().GetResult();
-                    //Console.WriteLine($"Done Executing Migrate_Data stored proc rowsAffected:{rowsAffected}");
 
+                    try
+                    {
+                        command.CommandTimeout = 300000;
+                        command.CommandText = "EXEC app.Migrate_Data";
+                        command.ExecuteNonQuery();
+                    }
+                    finally
+                    {
+                        watcherStop.Cancel();
+                        watcher.Wait();
+                    }
                 }
             }
             catch (Exception ex)
