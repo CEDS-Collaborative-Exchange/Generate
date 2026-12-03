@@ -1459,7 +1459,7 @@ namespace generate.testdata.DataGenerators
                 {
                     var prog = new core.Models.Staging.ProgramParticipationTitleIII()
                     {
-                        EnglishLearnerParticipation = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.LepProgramParticipantNowDistribution),
+                        TitleIIIEnglishLearnerParticipationStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.LepProgramParticipantNowDistribution),
                         TitleIIILanguageInstructionProgramType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefTitleIiilanguageInstructionProgramTypeDistribution),
                         LeaIdentifierSeaAccountability = s.LeaIdentifierSeaAccountability,
                         SchoolIdentifierSea = s.SchoolIdentifierSea,
@@ -1945,7 +1945,7 @@ namespace generate.testdata.DataGenerators
                 {
                     var prog = new core.Models.Staging.ProgramParticipationTitleIII()
                     {
-                        EnglishLearnerParticipation = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.LepProgramParticipantNowDistribution),
+                        TitleIIIEnglishLearnerParticipationStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.LepProgramParticipantNowDistribution),
                         TitleIIILanguageInstructionProgramType = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefTitleIiilanguageInstructionProgramTypeDistribution),
                         LeaIdentifierSeaAccountability = s.LeaIdentifierSeaAccountability,
                         SchoolIdentifierSea = s.SchoolIdentifierSea,
@@ -2428,6 +2428,8 @@ namespace generate.testdata.DataGenerators
                 o.School_SharedTimeIndicator = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.SharedTimeOrganizationIndicatorValueDistribution);
                 o.School_VirtualSchoolStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefVirtualSchoolStatusDistribution);
                 o.School_NationalSchoolLunchProgramStatus = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefNSLPStatusDistribution);
+                //FS206 column (CIID-6987): ADDLTSI or NOTADDLTSI
+                o.School_AdditionalTargetedSupport = _testDataHelper.GetWeightedSelection(rnd, _testDataProfile.RefAdditionalTargetedSupportDistribution);
 
                 if ((bool)o.School_CharterSchoolIndicator == true) {
                     o.School_CharterContractIDNumber = _testDataHelper.GetRandomIntInRange(rnd, 1000, 100000).ToString();

@@ -102,6 +102,10 @@ namespace generate.infrastructure.Contexts
                    .IsRequired();
 
                 entity
+                   .Property(x => x.FactTypeLabel)
+                   .HasMaxLength(100);
+
+                entity
                    .HasIndex(p => new { p.FactTypeCode });
 
 
@@ -4282,6 +4286,10 @@ namespace generate.infrastructure.Contexts
 
                 entity.
                     Property(x => x.TitleiPartaAllocations)
+                    .IsRequired();
+
+                entity
+                    .Property(x => x.HomelessChildrenandYouthReservation)
                     .IsRequired();
 
                 entity

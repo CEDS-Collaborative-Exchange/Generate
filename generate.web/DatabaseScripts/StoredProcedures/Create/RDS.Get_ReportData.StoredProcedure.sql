@@ -715,6 +715,14 @@ BEGIN
 		if @categorySetCode = 'TOT'
 			set @sql = @sql + '
 							delete a from @reportData a where LEN(a.TableTypeAbbrv) < 1'
+
+		-- Based on the LUNCHCOUNTS toggle, remove the data group the state does not report
+		if @toggleLunchCounts = 'Free and Reduced Only'
+			set @sql = @sql + '
+							delete a from @reportData a where a.TableTypeAbbrv = ''DIRECTCERT'''
+		else if @toggleLunchCounts = 'Direct Certification Only'
+			set @sql = @sql + '
+							delete a from @reportData a where a.TableTypeAbbrv = ''LUNCHFREERED'''
 	END
 
 	-- Obscure missing category counts with -1 values

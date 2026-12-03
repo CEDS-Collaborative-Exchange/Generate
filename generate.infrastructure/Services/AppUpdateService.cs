@@ -155,10 +155,8 @@ namespace generate.infrastructure.Services
             _appRepository.Save();
         }
 
-        private static string StatusKey(string appFolderName) => appFolderName == UpdateStatusValues.WebApp ? "WebStatus" : "BackgroundStatus";
-        private static string PhaseKey(string appFolderName) => appFolderName == UpdateStatusValues.WebApp ? "WebPhase" : "BackgroundPhase";
-        private static string OtherApp(string appFolderName) => appFolderName == UpdateStatusValues.WebApp ? UpdateStatusValues.BackgroundApp : UpdateStatusValues.WebApp;
-        private static string BackupName(string targetAppFolderName) => "generate." + targetAppFolderName + "_backup";
+        private static string StatusKey(string appFolderName) => appFolderName == "web" ? "WebStatus" : "BackgroundStatus";
+        private static string PhaseKey(string appFolderName) => appFolderName == "web" ? "WebPhase" : "BackgroundPhase";
 
         private void SetPhase(string appFolderName, string phase)
         {
@@ -433,13 +431,12 @@ namespace generate.infrastructure.Services
 
             string updatePath = _fileSystem.Path.Combine(sourcePath, "Updates");
 
-            // appFolderName is always the app running this update, and status/phase rows are
-            // recorded under it. The legacy in-place copy can never overwrite this app's own
-            // currently-loaded binaries, so when given legacyDestinationPath it writes the *other*
-            // app's half onto that app's content root. The Azure path doesn't use destinationPath
-            // or targetAppFolderName at all (it always deploys this app to itself).
+            // The legacy in-place copy writes directly to disk, so it can never overwrite this
+            // app's own currently-loaded binaries - it targets the *other* app's content root
+            // (legacyDestinationPath). The Azure path doesn't use destinationPath at all (it
+            // always deploys sourcePath/this app via its own Managed Identity), so sourcePath is
+            // just a harmless fallback there.
             string destinationPath = legacyDestinationPath ?? sourcePath;
-            string targetAppFolderName = legacyDestinationPath != null ? OtherApp(appFolderName) : appFolderName;
 
             try
             {
@@ -461,7 +458,7 @@ namespace generate.infrastructure.Services
                         // shutdownTimeLimit allows once app_offline.htm is in place, which would
                         // otherwise get this step (and the request running it) killed mid-copy.
                         this.SetPhase(appFolderName, UpdateStatusValues.PhaseBackingUpSite);
-                        this.BackupSite(updatePath, destinationPath, targetAppFolderName);
+                        this.BackupSite(updatePath, destinationPath);
 
                         // Take site offline
                         this.SetPhase(appFolderName, UpdateStatusValues.PhaseTakingSiteOffline);
@@ -472,7 +469,7 @@ namespace generate.infrastructure.Services
 
                         // Apply updates
                         this.SetPhase(appFolderName, UpdateStatusValues.PhaseUpdatingFiles);
-                        this.ApplyUpdates(packagesAvailable, updatePath, destinationPath, targetAppFolderName, appFolderName);
+                        this.ApplyUpdates(packagesAvailable, updatePath, destinationPath, appFolderName);
 
                         // Bring site back online
                         this.SetPhase(appFolderName, UpdateStatusValues.PhaseBringingSiteOnline);
@@ -518,9 +515,9 @@ namespace generate.infrastructure.Services
                 var packagePath = _fileSystem.Path.Combine(updatePath, packageFileName.Replace(".zip", ""));
                 var appSourcePath = _fileSystem.Path.Combine(packagePath, appFolderName);
 
-                if (appFolderName == UpdateStatusValues.WebApp)
+                if (appFolderName == "web")
                 {
-                    // Database - Execute sql scripts (always run with the web half)
+                    // Database - Execute sql scripts
                     this.SetPhase(appFolderName, UpdateStatusValues.PhaseUpdatingDatabase);
                     var databasePath = _fileSystem.Path.Combine(packagePath, "database");
                     this.ExecuteDatabaseUpdate(databasePath);
@@ -546,9 +543,16 @@ namespace generate.infrastructure.Services
             }
         }
 
-        public void ApplyUpdates(List<string> packagesAvailable, string updatePath, string destinationPath, string targetAppFolderName, string statusAppFolderName)
+        public void ApplyUpdates(List<string> packagesAvailable, string updatePath, string destinationPath, string appFolderName)
         {
-            bool isWebUpdate = targetAppFolderName == UpdateStatusValues.WebApp;
+
+            // appFolderName identifies the CALLING app (used for status/phase tracking elsewhere
+            // in ExecuteSiteUpdate), but which half of the package to apply - "web" or
+            // "background" - must be decided from the DESTINATION being written to, not the
+            // caller's own identity: the legacy path's whole purpose is writing the *other* app's
+            // half onto the *other* app's folder (a running process can never overwrite its own
+            // loaded binaries), so destinationPath, not appFolderName, says which half is correct.
+            bool isWebUpdate = !destinationPath.Contains("generate.background");
 
             try
             {
@@ -583,8 +587,16 @@ namespace generate.infrastructure.Services
                         var updateSourcePath = packagePath;
                         var toDeleteFileName = "todelete.csv";
 
-                        updateSourcePath = _fileSystem.Path.Combine(packagePath, targetAppFolderName);
-                        toDeleteFileName = targetAppFolderName + "_todelete.csv";
+                        if (isWebUpdate)
+                        {
+                            updateSourcePath = _fileSystem.Path.Combine(packagePath, "web");
+                            toDeleteFileName = "web_todelete.csv";
+                        }
+                        else
+                        {
+                            updateSourcePath = _fileSystem.Path.Combine(packagePath, "background");
+                            toDeleteFileName = "background_todelete.csv";
+                        }
 
 
 
@@ -659,8 +671,8 @@ namespace generate.infrastructure.Services
 
                         if (isWebUpdate)
                         {
-                            // Database - Execute sql scripts (always run with the web half)
-                            this.SetPhase(statusAppFolderName, UpdateStatusValues.PhaseUpdatingDatabase);
+                            // Database - Execute sql scripts
+                            this.SetPhase(appFolderName, UpdateStatusValues.PhaseUpdatingDatabase);
                             var databasePath = _fileSystem.Path.Combine(packagePath, "database");
                             this.ExecuteDatabaseUpdate(databasePath);
 
@@ -681,17 +693,22 @@ namespace generate.infrastructure.Services
             {
                 _logger.LogError(ex, "Update of Generate failed");
                 // If exception occurs during copy, revert to backup
-                this.RestoreBackup(updatePath, destinationPath, targetAppFolderName);
+                this.RestoreBackup(updatePath, destinationPath);
 
                 throw;
             }
         }
 
-        public void BackupSite(string updatePath, string pathToBackup, string targetAppFolderName)
+        public void BackupSite(string updatePath, string pathToBackup)
         {
             _logger.LogInformation("Update - Backup site / updatePath = " + updatePath + " / pathToBackup = " + pathToBackup);
 
-            string backupName = BackupName(targetAppFolderName);
+            string backupName = "generate.web_backup";
+
+            if (pathToBackup.Contains("generate.background"))
+            {
+                backupName = "generate.background_backup";
+            }
 
             string backupPath = _fileSystem.Path.Combine(updatePath, "Backups");
             string backupDirectory = _fileSystem.Path.Combine(backupPath, backupName);
@@ -705,12 +722,17 @@ namespace generate.infrastructure.Services
             _fileSystem.Directory.Delete(backupDirectory, true);
         }
 
-        public void RestoreBackup(string updatePath, string targetPath, string targetAppFolderName)
+        public void RestoreBackup(string updatePath, string targetPath)
         {
 
             _logger.LogInformation("Update - Restore backup / updatePath = " + updatePath + " / targetPath = " + targetPath);
 
-            string backupName = BackupName(targetAppFolderName);
+            string backupName = "generate.web_backup";
+
+            if (targetPath.Contains("generate.background"))
+            {
+                backupName = "generate.background_backup";
+            }
 
             string backupPath = _fileSystem.Path.Combine(updatePath, "Backups");
             string backupDirectory = _fileSystem.Path.Combine(backupPath, backupName);

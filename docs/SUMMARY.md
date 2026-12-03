@@ -1,6 +1,6 @@
 # Table of contents
 
-* [Introduction to Generate and Status Updates](README.md)
+* [Generate Status Updates](README.md)
 * [CIID Common Language Glossary](ciid-common-language-glossary.md)
 
 ## User Guide
@@ -47,6 +47,7 @@
   * [Subfolder configuration](developer-guides/installation/subfolder-configuration.md)
   * [Optional Installations](developer-guides/installation/optional-installations.md)
   * [Docker (Azure/AWS) Installation Guide](developer-guides/installation/docker-installation-guide.md)
+  * [Azure Deployment Configuration](developer-guides/installation/azure-deployment-configuration.md)
   * [Installation FAQ](developer-guides/installation/installation-faq.md)
   * [Generate Security Protocols](developer-guides/installation/generate-security-protocols.md)
   * [Upgrade](developer-guides/installation/upgrade/README.md)
@@ -59,6 +60,7 @@
     * [The New Report Migration Process](developer-guides/migration/fact-to-report/the-new-report-migration-process.md)
   * [Troubleshooting](developer-guides/migration/troubleshooting/README.md)
     * [Troubleshooting Report Migration Results](developer-guides/migration/troubleshooting/troubleshooting-report-migration-results.md)
+    * [User Interface Migration Troubleshooting](developer-guides/migration/troubleshooting/unser-interface-migration-troubleshooting.md)
     * [Debugging the Staging-to-Fact Migrations](developer-guides/migration/troubleshooting/debugging-the-staging-to-fact-migrations.md)
   * [Implementation FAQ](developer-guides/migration/implementation-faq.md)
   * [Data Migration](developer-guides/migration/data-migration.md)
@@ -99,6 +101,7 @@
   * [Rebuild Indexes](developer-guides/generate-utilities/rebuild-indexes.md)
   * [Cleanup Grades Offered](developer-guides/generate-utilities/cleanup-grades-offered.md)
   * [Cleanup Debug Tables](developer-guides/generate-utilities/cleanup-debug-tables.md)
+  * [Cleanup Data Migration Histories](developer-guides/generate-utilities/cleanup-data-migration-histories.md)
   * [Source System Reference Data Mapping Utility](developer-guides/generate-utilities/source-system-reference-data-mapping-utility/README.md)
     * [Source System Reference Data](developer-guides/generate-utilities/source-system-reference-data-mapping-utility/source-system-reference-data.md)
   * [Staging Table Snapshot](developer-guides/generate-utilities/staging-table-snapshot.md)
@@ -180,6 +183,8 @@
 ## Release Notes
 
 * [Introduction](release-notes/introduction.md)
+* [Release Notes 14.1](release-notes/release-notes-14.1.md)
+* [Release Notes 14.0](release-notes/release-notes-14.0.md)
 * [Release Notes 13.3](release-notes/release-notes-13.3.md)
 * [Release Notes 13.2](release-notes/release-notes-13.2.md)
 * [Release Notes 13.1](release-notes/release-notes-13.1.md)
