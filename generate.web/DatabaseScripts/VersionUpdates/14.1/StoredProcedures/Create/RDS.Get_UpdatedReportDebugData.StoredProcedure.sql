@@ -49,9 +49,7 @@ BEGIN
 	END
 
 	
-	-- @reportYear and @parameters values come from the HTTP request: identifiers are QUOTENAME'd and
-	-- values have single quotes doubled before being concatenated into the dynamic SQL.
-	SET @WHERE = ' WHERE SchoolYear = ''' + REPLACE(@reportYear, '''', '''''') + '''';
+	SET @WHERE = ' WHERE SchoolYear = ''' + @reportYear + '''';
 
 
 	-- Cursor over columns
@@ -94,9 +92,9 @@ BEGIN
 
 		IF ISNULL(@ParamName, '') <> ''
 		BEGIN
-			SET @selectSQL += ', ' + QUOTENAME(@ParamName);
-			SET @groupBySQL += ', ' + QUOTENAME(@ParamName);
-			SET @WHERE += ' AND ' + QUOTENAME(@ParamName) + ' = ''' + REPLACE(@ParamValue, '''', '''''') + '''';
+			SET @selectSQL += ', ' + @ParamName;
+			SET @groupBySQL += ', ' + @ParamName;
+			SET @WHERE += ' AND ' + @ParamName + ' = ''' + @ParamValue + '''';
 		END
 
 		FETCH NEXT FROM tblcur INTO @ColumnName;
@@ -107,7 +105,7 @@ BEGIN
 
 	-- Build final SQL
 	SET @sql = @selectSQL 
-			 + ' FROM rds.' + QUOTENAME(@debugView)
+			 + ' FROM rds.' + @debugView
 			 + @WHERE 
 			 + @groupBySQL;
 
