@@ -200,6 +200,12 @@ namespace generate.web.Controllers.Api.App
                 return null;
             }
 
+            // reportYear is concatenated into dynamic SQL by the debug procs, so only accept a plain year
+            if (reportYear.Length != 4 || !int.TryParse(reportYear, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out _))
+            {
+                return new ContentResult { StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status400BadRequest, Content = "Invalid report year." };
+            }
+
             List<ReportDebug> reportDebugs = _generateReportService.GetReportDebugData(reportCode, reportLevel, reportYear, categorySetCode, selectedList);
 
             return this.JsonWithoutEmptyProperties(reportDebugs);
