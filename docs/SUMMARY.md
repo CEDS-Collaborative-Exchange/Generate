@@ -1,6 +1,6 @@
 # Table of contents
 
-* [Introduction to Generate and Status Updates](README.md)
+* [Generate Status Updates](README.md)
 * [CIID Common Language Glossary](ciid-common-language-glossary.md)
 
 ## User Guide
@@ -60,6 +60,7 @@
     * [The New Report Migration Process](developer-guides/migration/fact-to-report/the-new-report-migration-process.md)
   * [Troubleshooting](developer-guides/migration/troubleshooting/README.md)
     * [Troubleshooting Report Migration Results](developer-guides/migration/troubleshooting/troubleshooting-report-migration-results.md)
+    * [User Interface Migration Troubleshooting](developer-guides/migration/troubleshooting/unser-interface-migration-troubleshooting.md)
     * [Debugging the Staging-to-Fact Migrations](developer-guides/migration/troubleshooting/debugging-the-staging-to-fact-migrations.md)
   * [Implementation FAQ](developer-guides/migration/implementation-faq.md)
   * [Data Migration](developer-guides/migration/data-migration.md)
@@ -182,6 +183,8 @@
 ## Release Notes
 
 * [Introduction](release-notes/introduction.md)
+* [Release Notes 14.1](release-notes/release-notes-14.1.md)
+* [Release Notes 14.0](release-notes/release-notes-14.0.md)
 * [Release Notes 13.3](release-notes/release-notes-13.3.md)
 * [Release Notes 13.2](release-notes/release-notes-13.2.md)
 * [Release Notes 13.1](release-notes/release-notes-13.1.md)
