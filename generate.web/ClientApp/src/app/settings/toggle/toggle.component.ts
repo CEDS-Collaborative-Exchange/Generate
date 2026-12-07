@@ -505,6 +505,7 @@ export class SettingsToggleComponent implements AfterViewInit, OnInit, AfterView
 
     setRadioResponse(questionId, $event) {
 
+        this.markDirty(true);
         this.modifiedResponse = null;
         let optionId: number = parseInt($event.source.value);
         let optionValue = this.toggleQuestionOptions.filter(option => { return option.toggleQuestionOptionId === optionId; })[0];
@@ -750,15 +751,11 @@ export class SettingsToggleComponent implements AfterViewInit, OnInit, AfterView
         if (this.skipConfirmation === true) {
             this.skipConfirmation = false;
             return true;
-        } else if (this.toggleForm.dirty === false) {
-            return true;
-        }
-        else if (this.isFormDirty === false) {
-            return true;
-        }
-        else {
-            return false;
         }
 
+        // Rely on isFormDirty (set by every change handler via markDirty and cleared on load/save).
+        // toggleForm.dirty is not reliable here: the radio (mat-radio-group) and multi-toggle
+        // controls are not bound as form controls, so changing them never marks the form dirty.
+        return this.isFormDirty !== true;
     }
 }
