@@ -212,7 +212,10 @@ export class PivottableComponent {
     ngOnChanges(changes: { [propName: string]: SimpleChange }) {
        /* console.log('ngOnChanges');*/
         if (this.reportInputChanges(changes)) {
+            // A different report (or year / category set) was loaded: clear the search
+            // criteria and turn the Search toggle off so it does not carry over.
             filterBy2 = {};
+            this.resetSearchToggle();
         }
         for (let prop in changes) {
             if (changes.hasOwnProperty(prop)) {
@@ -238,14 +241,14 @@ export class PivottableComponent {
             ) {
                 ret = true;
             }
-
-
-            if (currentParams.reportTitle !== previousParams.reportTitle) {
-                if ($('#searchTable').is(':checked'))
-                    $('#searchTable').click();
-            }
         }
         return ret;
+    }
+
+    resetSearchToggle() {
+        $('#searchTable').prop('checked', false);
+        $('#resetFilter').hide();
+        $('.search-container').hide();
     }
 
     isNullOrUndefined(value: any): boolean {
