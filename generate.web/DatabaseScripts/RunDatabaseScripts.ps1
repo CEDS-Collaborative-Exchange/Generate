@@ -53,7 +53,12 @@ try
 		Else {
 		 & $sqlCmdPath -b -S $sqlServer -d $db -i $fileToRun
 		}
-		
+
+		# sqlcmd -b only sets a non-zero exit code; $erroractionpreference does not stop on native exit codes.
+		# Stop here so later scripts (including UpdateDbVersion.sql) don't run on a partially upgraded schema.
+		if ($LASTEXITCODE -ne 0) {
+			throw "$fileToRun failed with sqlcmd exit code $LASTEXITCODE"
+		}
 
 		$fileMsg = $fileToRun + " - Finished"
 		Echo $fileMsg
@@ -68,4 +73,5 @@ Catch [Exception]
 	Write-Host "Generic Exception"
 	Write-Host $_
 	$_ | Select *
+	exit 1
 }

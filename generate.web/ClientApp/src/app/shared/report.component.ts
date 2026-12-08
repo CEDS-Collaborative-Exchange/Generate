@@ -284,7 +284,7 @@ export class ReportComponent implements AfterViewInit, OnInit {
                 this.metadataStatus = data[2];
                 let status = '';
 
-                if (this.metadataStatus !== undefined && this.metadataStatus.length > 0) {
+                if (this.metadataStatus && this.metadataStatus.length > 0) {
                     this.metadataStatusMessage = this.metadataStatus.filter(t => t.generateConfigurationKey === 'MetaLastRunLog')[0].generateConfigurationValue;
                     status = this.metadataStatus.filter(t => t.generateConfigurationKey === 'metaStatus')[0].generateConfigurationValue;
                     this.metadataCss(status);

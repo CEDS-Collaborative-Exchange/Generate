@@ -1,4 +1,4 @@
-import { Component, AfterViewInit } from '@angular/core';
+import { Component, AfterViewInit, OnDestroy } from '@angular/core';
 import { FSMetadataUpdate } from '../../services/app/FSMetadataUpdate.service';
 import { MetadataStatus } from '../../models/app/metadataStatus';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +13,7 @@ declare let moment: any;
     providers: [FSMetadataUpdate],
     standalone: false
 })
-export class MetadataComponent implements AfterViewInit {
+export class MetadataComponent implements AfterViewInit, OnDestroy {
 
     _fsmetadatapdateService: FSMetadataUpdate;
     metadataStatus: MetadataStatus[];
@@ -59,6 +59,12 @@ export class MetadataComponent implements AfterViewInit {
 
     ngOnInit() { /*this.getUplFlag(); this.getLatestSYs();*/ }
 
+    ngOnDestroy() {
+        if (this.refreshInterval) {
+            clearInterval(this.refreshInterval);
+        }
+    }
+
     callFSmetaAPI()
     {
         this.isprocessing = true;
@@ -66,7 +72,13 @@ export class MetadataComponent implements AfterViewInit {
         this.metadataCss('PROCESSING');
 
         this._fsmetadatapdateService.callFSMetaServc(this.selSY)
-            .subscribe(resp => {});
+            .subscribe({
+                error: error => {
+                    this.isprocessing = false;
+                    this.metadataStatusMessage = error;
+                    this.metadataCss('FAILED');
+                }
+            });
     }
 
     getStatus() {
@@ -74,7 +86,7 @@ export class MetadataComponent implements AfterViewInit {
             .subscribe(resp => {
                 this.metadataStatus = resp;
 
-                if (this.metadataStatus !== undefined) {
+                if (this.metadataStatus && this.metadataStatus.length > 0) {
                     this.metadataStatusMessage = this.metadataStatus.filter(t => t.generateConfigurationKey === 'MetaLastRunLog')[0].generateConfigurationValue;
                     let status = this.metadataStatus.filter(t => t.generateConfigurationKey === 'metaStatus')[0].generateConfigurationValue;
                     this.metadataCss(status);

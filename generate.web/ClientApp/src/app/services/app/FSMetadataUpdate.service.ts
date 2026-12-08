@@ -27,10 +27,7 @@ export class FSMetadataUpdate extends BaseService {
                     tap(resp => {
                         this.log(`callFSMetaServc`);
                     }),
-                    catchError(err => {
-                        this.handleError;
-                        return of(err.error);
-                    })  
+                    catchError(this.handleError)  
               );
 
     }
@@ -39,7 +36,7 @@ export class FSMetadataUpdate extends BaseService {
 
         let url = this._apiUrl + '/getMetadataStatus';
 
-        return this.http.get<MetadataStatus>(url, { observe: 'response' })
+        return this.http.get<MetadataStatus[]>(url, { observe: 'response' })
             .pipe(
                 map(resp => {
                     return resp.body;
@@ -47,9 +44,11 @@ export class FSMetadataUpdate extends BaseService {
                 tap(resp => {
                     this.log(`getMetadataStatus`);
                 }),
+                // Status is informational on report pages - log the failure and return an empty list
+                // so callers (including report-page forkJoins) keep working instead of failing outright
                 catchError(err => {
-                    this.handleError;
-                    return of(err.error);
+                    this.handleError(err);
+                    return of([] as MetadataStatus[]);
                 })
             );
 
@@ -58,7 +57,7 @@ export class FSMetadataUpdate extends BaseService {
     getlatestSYs() {
         let url = this._apiUrl + '/getlatestSYs';
 
-        return this.http.get(url, { observe: 'response' })
+        return this.http.get<string[]>(url, { observe: 'response' })
             .pipe(
                 map(resp => {
                     return resp.body;
@@ -66,10 +65,7 @@ export class FSMetadataUpdate extends BaseService {
                 tap(resp => {
                     this.log(`getlatestSYs`);
                 }),
-                catchError(err => {
-                    this.handleError;
-                    return of(err.error);
-                })
+                catchError(this.handleError)
             );
 
     }
@@ -85,10 +81,7 @@ export class FSMetadataUpdate extends BaseService {
                 tap(resp => {
                     this.log(`getMetaUplFlag`);
                 }),
-                catchError(err => {
-                    this.handleError;
-                    return of(err.error);
-                })
+                catchError(this.handleError)
             );
 
     }
