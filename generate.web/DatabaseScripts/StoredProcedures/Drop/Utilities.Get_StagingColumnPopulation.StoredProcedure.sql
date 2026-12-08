@@ -1,0 +1,4 @@
+IF EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.ROUTINES WHERE ROUTINE_SCHEMA = 'Utilities' AND ROUTINE_NAME = 'Get_StagingColumnPopulation')
+BEGIN
+	DROP PROCEDURE [Utilities].[Get_StagingColumnPopulation]
+END
