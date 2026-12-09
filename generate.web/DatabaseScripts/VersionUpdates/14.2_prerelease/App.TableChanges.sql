@@ -1,5 +1,9 @@
 --add a notes column for elements that need detailed status explanations
-    alter table app.EtlMetadata add Notes nvarchar(max) null;
+--(guarded so the script can be re-run against a database that already has the column)
+    if col_length('App.EtlMetadata', 'Notes') is null
+    begin
+        alter table app.EtlMetadata add Notes nvarchar(max) null;
+    end
 
 --update app.EtlMetadata to reflect the new staging schema changes
     update e
