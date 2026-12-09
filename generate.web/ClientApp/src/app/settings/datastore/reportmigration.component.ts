@@ -455,6 +455,8 @@ export class ReportMigationComponent implements OnDestroy {
                             this.isCanceling = true;
                         }
 
+                        // reportMigrationIsAvailable is set by the 2-minute cooldown check above - do not override it here,
+                        // otherwise a new migration can start while the cancelled one is still winding down
                         this.reportMigrationIsProcessing = false;
                         this.cancelIsAvailable = false;
                         this.isCanceling = false;
@@ -462,7 +464,6 @@ export class ReportMigationComponent implements OnDestroy {
                         this.showReportMigrateProgress = false;
                         this.showReportMigrateStatus = true;
                         this.showReportMigrateTimeRemaining = false;
-                        this.reportMigrationIsAvailable = true;
 
 
                     } else if (data.reportMigrationStatusCode === 'pending' || data.reportMigrationStatusCode === 'processing') {

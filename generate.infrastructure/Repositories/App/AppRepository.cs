@@ -123,10 +123,11 @@ namespace generate.infrastructure.Repositories.App
                 var dataMigrationStatus = _context.Set<DataMigrationStatus>().FirstOrDefault(x => x.DataMigrationStatusCode == dataMigrationStatusCode);
                 dataMigration.DataMigrationStatusId = dataMigrationStatus.DataMigrationStatusId;
 
-                var lockedReports = this.GetReports().Where(r => r.IsLocked);
-                if (lockedReports.Any())
+                // take: 0 returns all reports; the default page size (50) misses locked reports past the first page
+                var lockedReport = this.GetReports(0, 0).FirstOrDefault(r => r.IsLocked && r.GenerateReport_FactTypes.Count > 0);
+                if (lockedReport != null)
                 {
-                    var factTypeId = lockedReports.ToList()[0].GenerateReport_FactTypes[0].FactTypeId;
+                    var factTypeId = lockedReport.GenerateReport_FactTypes[0].FactTypeId;
                     var dataMigrtionTasks = _context.Set<DataMigrationTask>().OrderBy(t => t.TaskSequence).Where(t => t.FactTypeId == factTypeId).Select(t => t.DataMigrationTaskId.ToString()).ToList();
                     dataMigration.DataMigrationTaskList = string.Join(",", dataMigrtionTasks);
                     _context.SaveChanges();
@@ -152,7 +153,8 @@ namespace generate.infrastructure.Repositories.App
 
         public void MarkReportsAsComplete()
         {
-            var lockedReports = this.GetReports().Where(r => r.IsLocked);
+            // take: 0 returns all reports so every locked report is unlocked, not just the first 50
+            var lockedReports = this.GetReports(0, 0).Where(r => r.IsLocked).ToList();
             foreach (var report in lockedReports)
             {
                 this.MarkReportAsComplete(report.ReportCode);
@@ -487,7 +489,7 @@ namespace generate.infrastructure.Repositories.App
         {
             int? oldTimeOut = _context.Database.GetCommandTimeout();
             _context.Database.SetCommandTimeout(11000);
-            _context.Database.ExecuteSqlRaw("app.Enable_Disable_Tests @testScope = {0}, @isActive = {1}", fileSpecNumbers, enable);
+            _context.Database.ExecuteSqlRaw("app.Enable_Disable_Tests @fileSpecNumbers = {0}, @isActive = {1}", fileSpecNumbers, enable);
             _context.Database.SetCommandTimeout(oldTimeOut);
         }
 
