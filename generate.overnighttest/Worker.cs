@@ -370,9 +370,12 @@ namespace generate.overnighttest
             // --testbyfactspec was passed, will not run any other command
             if (commandTypeToValueDict.TryGetValue(CommandType.TEST_FACT_BY_SPEC, out string? testFactBySpecVal))
             {
-
-                ExitWithCodeIfAnyFailed(RunTestByFileSpecReportCode([testFactBySpecVal]));
-                //RunTestByFileSpec(commandToValueDict.GetValueOrDefault(CommandType.TEST_FACT_BY_SPEC, EMPTY_STRING));
+                // The option value is a comma separated list (e.g. "005,006"); split it so each
+                // spec is looked up on its own instead of as a single "005,006" key.
+                List<string> fileSpecs = testFactBySpecVal
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .ToList();
+                ExitWithCodeIfAnyFailed(RunTestByFileSpecReportCode(fileSpecs));
                 return;
             }
 
