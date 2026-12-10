@@ -166,8 +166,10 @@ BEGIN
 		ske.StudentIdentifierState,
 		ske.LEAIdentifierSeaAccountability,
 		ske.SchoolIdentifierSea,
-		ske.GradeLevel,
-		CASE 
+		-- Use the EDFacts grade code (e.g. '01'), not the raw Staging code (e.g. '01_1'),
+		-- so the GradeLevel test cases can match RDS.ReportEDFactsK12StudentCounts.GRADELEVEL
+		rgls.GradeLevelCode AS GradeLevel,
+		CASE
 			WHEN ske.HispanicLatinoEthnicity = 1 THEN 'HI7' 
 			WHEN spr.RaceType = 'AmericanIndianorAlaskaNative' THEN 'AM7'
 			WHEN spr.RaceType = 'Asian' THEN 'AS7'
@@ -260,6 +262,95 @@ BEGIN
 
 
 	-------------------------------------------------
+	-- Grades Offered
+	-- FS052 only counts LEA/School students in grades the LEA/School offers (FS039).
+	-- Mirrors Staging.Staging-to-BridgeOrganizationGradeLevels:
+	--   School: the School's grades from Staging.OrganizationGradeOffered
+	--   LEA:    the LEA's own grades if any are loaded in Staging,
+	--           otherwise the grades of its Schools rolled up
+	-------------------------------------------------
+	IF OBJECT_ID('tempdb..#schGradesOffered') IS NOT NULL
+	DROP TABLE #schGradesOffered
+
+	IF OBJECT_ID('tempdb..#leaGradesOffered') IS NOT NULL
+	DROP TABLE #leaGradesOffered
+
+	SELECT DISTINCT
+		sogo.OrganizationIdentifier AS SchoolIdentifierSea
+		, rdgl.GradeLevelCode
+	INTO #schGradesOffered
+	FROM Staging.OrganizationGradeOffered sogo
+	JOIN RDS.vwDimGradeLevels rdgl
+		ON sogo.GradeOffered = rdgl.GradeLevelMap
+		AND rdgl.GradeLevelTypeCode = '000131'
+		AND rdgl.SchoolYear = sogo.SchoolYear
+	WHERE sogo.SchoolYear = @SchoolYear
+		AND sogo.OrganizationType = 'K12School'
+
+	-- LEA grades rolled up from the LEA's Schools
+	SELECT DISTINCT
+		sko.LEAIdentifierSea AS LeaIdentifierSea
+		, rdgl.GradeLevelCode
+	INTO #leaGradesOffered
+	FROM Staging.K12Organization sko
+	JOIN Staging.OrganizationGradeOffered sogo
+		ON sko.SchoolIdentifierSea = sogo.OrganizationIdentifier
+	JOIN RDS.vwDimGradeLevels rdgl
+		ON sogo.GradeOffered = rdgl.GradeLevelMap
+		AND rdgl.GradeLevelTypeCode = '000131'
+		AND rdgl.SchoolYear = sogo.SchoolYear
+	WHERE sogo.SchoolYear = @SchoolYear
+
+	-- LEA grades loaded directly in Staging replace the rolled up grades for that LEA
+	IF OBJECT_ID('tempdb..#leaStagingGrades') IS NOT NULL
+	DROP TABLE #leaStagingGrades
+
+	SELECT DISTINCT
+		sogo.OrganizationIdentifier AS LeaIdentifierSea
+		, rdgl.GradeLevelCode
+	INTO #leaStagingGrades
+	FROM Staging.OrganizationGradeOffered sogo
+	JOIN RDS.vwDimGradeLevels rdgl
+		ON sogo.GradeOffered = rdgl.GradeLevelMap
+		AND rdgl.GradeLevelTypeCode = '000131'
+		AND rdgl.SchoolYear = sogo.SchoolYear
+	WHERE sogo.SchoolYear = @SchoolYear
+		AND sogo.OrganizationType = 'LEA'
+
+	DELETE lgo
+	FROM #leaGradesOffered lgo
+	WHERE lgo.LeaIdentifierSea IN (SELECT LeaIdentifierSea FROM #leaStagingGrades)
+
+	INSERT INTO #leaGradesOffered (LeaIdentifierSea, GradeLevelCode)
+	SELECT LeaIdentifierSea, GradeLevelCode
+	FROM #leaStagingGrades
+
+	DROP TABLE #leaStagingGrades
+
+	-- Students counted at the LEA level
+	IF OBJECT_ID('tempdb..#c052StagingLea') IS NOT NULL
+	DROP TABLE #c052StagingLea
+
+	SELECT stg.*
+	INTO #c052StagingLea
+	FROM #c052Staging stg
+	WHERE EXISTS (SELECT 1 FROM #leaGradesOffered lgo
+					WHERE lgo.LeaIdentifierSea = stg.LEAIdentifierSeaAccountability
+					AND lgo.GradeLevelCode = stg.GradeLevel)
+
+	-- Students counted at the School level
+	IF OBJECT_ID('tempdb..#c052StagingSch') IS NOT NULL
+	DROP TABLE #c052StagingSch
+
+	SELECT stg.*
+	INTO #c052StagingSch
+	FROM #c052Staging stg
+	WHERE EXISTS (SELECT 1 FROM #schGradesOffered sgo
+					WHERE sgo.SchoolIdentifierSea = stg.SchoolIdentifierSea
+					AND sgo.GradeLevelCode = stg.GradeLevel)
+
+
+	-------------------------------------------------
 	-- Gather, evaluate & record the results
 	-------------------------------------------------
 
@@ -340,7 +431,7 @@ BEGIN
 			SexEdFactsCode,
 			COUNT(DISTINCT c.StudentIdentifierState) AS StudentCount
 		INTO #LEA_CSA
-		FROM #c052staging c
+		FROM #c052StagingLea c
 		GROUP BY 
 			LEAIdentifierSeaAccountability,
 			GradeLevel,
@@ -396,7 +487,7 @@ BEGIN
 			SexEdFactsCode,
 			COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 		INTO #SCH_CSA
-		FROM #c052staging
+		FROM #c052StagingSch
 		GROUP BY 
 			SchoolIdentifierSea,
 			GradeLevel,
@@ -508,7 +599,7 @@ BEGIN
 			RaceEdFactsCode, 
 			COUNT(DISTINCT c.StudentIdentifierState) AS StudentCount
 		INTO #LEA_ST1
-		FROM #c052staging c
+		FROM #c052StagingLea c
 		GROUP BY 
 			LEAIdentifierSeaAccountability,
 			GradeLevel,
@@ -558,7 +649,7 @@ BEGIN
 			RaceEdFactsCode,
 			COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 		INTO #SCH_ST1
-		FROM #c052staging
+		FROM #c052StagingSch
 		GROUP BY 
 			SchoolIdentifierSea,
 			GradeLevel,
@@ -657,7 +748,7 @@ BEGIN
 			SexEdFactsCode,
 			COUNT(DISTINCT c.StudentIdentifierState) AS StudentCount
 		INTO #LEA_ST2
-		FROM #c052staging c
+		FROM #c052StagingLea c
 		GROUP BY 
 			LEAIdentifierSeaAccountability,
 			GradeLevel,
@@ -707,7 +798,7 @@ BEGIN
 			SexEdFactsCode,
 			COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 		INTO #SCH_ST2
-		FROM #c052staging
+		FROM #c052StagingSch
 		GROUP BY 
 			SchoolIdentifierSea,
 			GradeLevel,
@@ -816,7 +907,7 @@ BEGIN
 			SexEdFactsCode,
 			COUNT(DISTINCT c.StudentIdentifierState) AS StudentCount
 		INTO #LEA_ST3
-		FROM #c052staging c
+		FROM #c052StagingLea c
 		GROUP BY 
 			LEAIdentifierSeaAccountability,
 			RaceEdFactsCode,
@@ -867,7 +958,7 @@ BEGIN
 			SexEdFactsCode,
 			COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 		INTO #SCH_ST3
-		FROM #c052staging
+		FROM #c052StagingSch
 		GROUP BY 
 			SchoolIdentifierSea,
 			RaceEdFactsCode,
@@ -959,7 +1050,7 @@ BEGIN
 			GradeLevel,
 			COUNT(DISTINCT c.StudentIdentifierState) AS StudentCount
 		INTO #LEA_ST4
-		FROM #c052staging c
+		FROM #c052StagingLea c
 		GROUP BY 
 			LEAIdentifierSeaAccountability,
 			GradeLevel
@@ -1004,7 +1095,7 @@ BEGIN
 			GradeLevel,
 			COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 		INTO #SCH_ST4
-		FROM #c052staging
+		FROM #c052StagingSch
 		GROUP BY 
 			SchoolIdentifierSea,
 			GradeLevel
@@ -1085,7 +1176,7 @@ BEGIN
 			s.LEAIdentifierSeaAccountability,
 			COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 		INTO #LEA_TOT
-		FROM #c052staging s
+		FROM #c052StagingLea s
 		LEFT JOIN #excludedLeas elea
 		ON s.LeaIdentifierSeaAccountability = elea.LeaIdentifierSeaAccountability
 		WHERE elea.LeaIdentifierSeaAccountability IS NULL -- exclude non reported LEAs
@@ -1127,7 +1218,7 @@ BEGIN
 			SchoolIdentifierSea,
 			COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 		INTO #SCH_TOT
-		FROM #c052staging 
+		FROM #c052StagingSch 
 		GROUP BY 
 			SchoolIdentifierSea
 		
