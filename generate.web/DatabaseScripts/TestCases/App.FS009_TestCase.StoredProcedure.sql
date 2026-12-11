@@ -151,6 +151,17 @@ BEGIN TRY
 
 		DECLARE @catchmentArea VARCHAR(50)
 
+		--Save the current catchment area toggles so they can be restored after the tests
+		IF OBJECT_ID('tempdb..#originalCatchmentToggles') IS NOT NULL
+		DROP TABLE #originalCatchmentToggles
+
+		SELECT atr.ToggleResponseId, atr.ToggleQuestionOptionId, atr.ResponseValue
+		INTO #originalCatchmentToggles
+		FROM app.ToggleQuestions atq
+		JOIN app.ToggleResponses atr
+			ON atr.ToggleQuestionId = atq.ToggleQuestionId
+		WHERE atq.EmapsQuestionAbbrv IN ('DEFEXMOVCONSEA', 'DEFEXMOVCONLEA')
+
 		DECLARE db_cursor CURSOR FOR 
 		SELECT CatchmentArea 
 		FROM #catchmentType
@@ -189,13 +200,17 @@ BEGIN TRY
 			IF OBJECT_ID('tempdb..#TC22') IS NOT NULL DROP TABLE #TC22
 
 
+			--Switch both catchment area toggles to the area being tested. RDS.Get_CountSQL reads
+			--ResponseValue, so set it along with the option id (options are matched on the
+			--question, not on the currently selected option, so the value actually changes).
 			UPDATE atr
 			SET atr.ToggleQuestionOptionId = atqo.ToggleQuestionOptionId
+				, atr.ResponseValue = atqo.OptionText
 			FROM app.ToggleQuestions atq
 			JOIN app.ToggleResponses atr
 				ON atr.ToggleQuestionId = atq.ToggleQuestionId
 			JOIN app.ToggleQuestionOptions atqo
-				ON atr.ToggleQuestionOptionId = atqo.ToggleQuestionOptionId
+				ON atqo.ToggleQuestionId = atq.ToggleQuestionId
 			WHERE atq.EmapsQuestionAbbrv IN ('DEFEXMOVCONSEA', 'DEFEXMOVCONLEA')
 				AND atqo.OptionText = @catchmentArea
 
@@ -501,13 +516,36 @@ BEGIN TRY
 			WHERE SpecialEducationExitReasonEdFactsCode = 'GRADALTDPL'
 			AND isnull(@GRADALTDPLValid, 0) = 0
 
-			SELECT * 
+			--#stagingNoExit keeps the MKC students removed below; only the TOT cases use it,
+			--because the report's MKC exclusion is not applied to TOT
+			SELECT *
 			INTO #stagingNoExit
 			FROM #staging
 
-			DELETE FROM #staging
-			WHERE SpecialEducationExitReasonEdFactsCode = 'MKC'
-			AND isnull(EnrollmentExitDate, @SYEnd) >= @SYEnd
+			--Mirrors RDS.Get_CountSQL (#excludeStudents): only when the SEA catchment area is
+			--'Entire state', remove students still enrolled at SY end who have a SPED exit reason
+			--of MovedAndContinuing. MovedOutOfState is not excluded even though it also maps to MKC.
+			IF @catchmentArea = 'Entire state (students moving out of state)'
+			BEGIN
+				DELETE s
+				FROM #staging s
+				WHERE EXISTS (
+					SELECT 1
+					FROM Staging.K12Enrollment ske
+					JOIN Staging.ProgramParticipationSpecialEducation sppse
+						ON ske.SchoolYear = sppse.SchoolYear
+						AND ske.StudentIdentifierState = sppse.StudentIdentifierState
+						AND ISNULL(ske.LeaIdentifierSeaAccountability, '') = ISNULL(sppse.LeaIdentifierSeaAccountability, '')
+						AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(sppse.SchoolIdentifierSea, '')
+					JOIN Staging.SourceSystemReferenceData sssrd
+						ON sssrd.InputCode = sppse.SpecialEducationExitReason
+						AND sssrd.TableName = 'RefSpecialEducationExitReason'
+						AND sssrd.SchoolYear = ske.SchoolYear
+					WHERE ske.StudentIdentifierState = s.StudentIdentifierState
+						AND ISNULL(ske.EnrollmentExitDate, @SYEnd) >= @SYEnd
+						AND sssrd.OutputCode = 'MovedAndContinuing'
+				)
+			END
 			
 /**************************************************************************************************************************
 BEGIN CREATING TEST RESULTS
@@ -732,7 +770,7 @@ BEGIN CREATING TEST RESULTS
 				  Age
 				, COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 			INTO #TC6
-			FROM #stagingNoExit
+			FROM #staging
 			GROUP BY Age
 				
 			INSERT INTO App.SqlUnitTestCaseResult 
@@ -769,7 +807,7 @@ BEGIN CREATING TEST RESULTS
 				  RaceEdFactsCode
 				, COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 			INTO #TC7
-			FROM #stagingNoExit
+			FROM #staging
 			GROUP BY RaceEdFactsCode
 
 			-- Mirrors the real report's "Remove Missing Counts" step in RDS.Get_CountSQL for
@@ -814,7 +852,7 @@ BEGIN CREATING TEST RESULTS
 				  SexEdFactsCode
 				, COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 			INTO #TC8
-			FROM #stagingNoExit 
+			FROM #staging 
 			WHERE SexEdFactsCode <> 'MISSING'
 			GROUP BY SexEdFactsCode
 				
@@ -852,7 +890,7 @@ BEGIN CREATING TEST RESULTS
 				  EnglishLearnerStatusEdFactsCode
 				, COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 			INTO #TC9
-			FROM #stagingNoExit 
+			FROM #staging 
 			WHERE EnglishLearnerStatusEdFactsCode <> 'MISSING'
 			GROUP BY EnglishLearnerStatusEdFactsCode
 				
@@ -890,7 +928,7 @@ BEGIN CREATING TEST RESULTS
 				  IdeaDisabilityTypeEdFactsCode
 				, COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 			INTO #TC10
-			FROM #stagingNoExit s
+			FROM #staging s
 			JOIN #disabilityCodes d
 				ON s.IdeaDisabilityTypeEdFactsCode = d.CategoryOptionCode
 			GROUP BY IdeaDisabilityTypeEdFactsCode
@@ -1224,7 +1262,7 @@ BEGIN CREATING TEST RESULTS
 				, s.LeaIdentifierSeaAccountability
 				, COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 			INTO #TC17
-			FROM #stagingNoExit s
+			FROM #staging s
 			LEFT JOIN #notReportedFederallyLeas nrflea
 				ON s.LeaIdentifierSeaAccountability = nrflea.LeaIdentifierSeaAccountability
 			LEFT JOIN #CAT_Organizations org
@@ -1270,7 +1308,7 @@ BEGIN CREATING TEST RESULTS
 				, s.LeaIdentifierSeaAccountability
 				, COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 			INTO #TC18
-			FROM #stagingNoExit s
+			FROM #staging s
 			LEFT JOIN #notReportedFederallyLeas nrflea
 				ON s.LeaIdentifierSeaAccountability = nrflea.LeaIdentifierSeaAccountability
 			LEFT JOIN #CAT_Organizations org
@@ -1324,7 +1362,7 @@ BEGIN CREATING TEST RESULTS
 				, s.LeaIdentifierSeaAccountability
 				, COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 			INTO #TC19
-			FROM #stagingNoExit s
+			FROM #staging s
 			LEFT JOIN #notReportedFederallyLeas nrflea
 				ON s.LeaIdentifierSeaAccountability = nrflea.LeaIdentifierSeaAccountability
 			LEFT JOIN #CAT_Organizations org
@@ -1371,7 +1409,7 @@ BEGIN CREATING TEST RESULTS
 				, s.LeaIdentifierSeaAccountability
 				, COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 			INTO #TC20
-			FROM #stagingNoExit s
+			FROM #staging s
 			LEFT JOIN #notReportedFederallyLeas nrflea
 				ON s.LeaIdentifierSeaAccountability = nrflea.LeaIdentifierSeaAccountability
 			LEFT JOIN #CAT_Organizations org
@@ -1418,7 +1456,7 @@ BEGIN CREATING TEST RESULTS
 				, s.LeaIdentifierSeaAccountability
 				, COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 			INTO #TC21
-			FROM #stagingNoExit s
+			FROM #staging s
 			JOIN #disabilityCodes d
 				ON s.IdeaDisabilityTypeEdFactsCode = d.CategoryOptionCode
 			LEFT JOIN #notReportedFederallyLeas nrflea
@@ -1500,11 +1538,25 @@ BEGIN CREATING TEST RESULTS
 				AND rreksc.ReportLevel = 'LEA'
 				AND rreksc.CategorySetCode = 'TOT'
 			
-		FETCH NEXT FROM db_cursor INTO @catchmentArea 
-	END 
+		FETCH NEXT FROM db_cursor INTO @catchmentArea
+	END
 
-	CLOSE db_cursor  
+	CLOSE db_cursor
 	DEALLOCATE db_cursor
+
+	--Restore the original catchment area toggles and, if they differ from the last
+	--catchment area tested, regenerate the 009 report so it matches the saved settings
+	UPDATE atr
+	SET atr.ToggleQuestionOptionId = orig.ToggleQuestionOptionId
+		, atr.ResponseValue = orig.ResponseValue
+	FROM app.ToggleResponses atr
+	JOIN #originalCatchmentToggles orig
+		ON atr.ToggleResponseId = orig.ToggleResponseId
+
+	IF EXISTS (SELECT 1 FROM #originalCatchmentToggles WHERE ISNULL(ResponseValue, '') <> ISNULL(@catchmentArea, ''))
+	BEGIN
+		EXEC RDS.Create_ReportData '009', 'exiting', 0
+	END
 
 	 --select *
 	 --from App.SqlUnitTestCaseResult sr
