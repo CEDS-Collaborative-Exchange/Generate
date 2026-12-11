@@ -34,7 +34,25 @@ namespace generate.testdata.TestCaseData
             var syStart = Date("7/1", schoolYear - 1);
             var syEnd = Date("6/30", schoolYear);
 
-            void AddStudent(string id, K12Organization school, string race, DateTime entry, DateTime exit)
+            // An extra race row at a school the student is already enrolled in. raceStart drives
+            // RDS.vwUnduplicatedRaceMap's "most recent race" pick; linkedEntry ties the race row to
+            // one specific enrollment (used to break a tie on raceStart).
+            void AddRace(string id, K12Organization school, string race, DateTime raceStart, DateTime? linkedEntry = null)
+            {
+                testData.PersonRaces.Add(new K12PersonRace()
+                {
+                    StudentIdentifierState = id,
+                    LeaIdentifierSeaAccountability = lea,
+                    SchoolIdentifierSea = school.SchoolIdentifierSea,
+                    RaceType = race,
+                    SchoolYear = schoolYear.ToString(),
+                    EnrollmentEntryDate = linkedEntry,
+                    RecordStartDateTime = raceStart,
+                    RecordEndDateTime = syEnd
+                });
+            }
+
+            void AddStudent(string id, K12Organization school, string race, DateTime entry, DateTime exit, bool addRace = true)
             {
                 testData.K12Enrollments.Add(new K12Enrollment()
                 {
@@ -53,16 +71,19 @@ namespace generate.testdata.TestCaseData
                     Sex = "Male"
                 });
 
-                testData.PersonRaces.Add(new K12PersonRace()
+                if (addRace)
                 {
-                    StudentIdentifierState = id,
-                    LeaIdentifierSeaAccountability = lea,
-                    SchoolIdentifierSea = school.SchoolIdentifierSea,
-                    RaceType = race,
-                    SchoolYear = schoolYear.ToString(),
-                    RecordStartDateTime = entry,
-                    RecordEndDateTime = exit
-                });
+                    testData.PersonRaces.Add(new K12PersonRace()
+                    {
+                        StudentIdentifierState = id,
+                        LeaIdentifierSeaAccountability = lea,
+                        SchoolIdentifierSea = school.SchoolIdentifierSea,
+                        RaceType = race,
+                        SchoolYear = schoolYear.ToString(),
+                        RecordStartDateTime = entry,
+                        RecordEndDateTime = exit
+                    });
+                }
 
                 testData.ProgramParticipationSpecialEducations.Add(new ProgramParticipationSpecialEducation()
                 {
@@ -104,6 +125,28 @@ namespace generate.testdata.TestCaseData
             // Expected: one White row per school.
             AddStudent("CIID6514Case3", schoolA, "White", syStart, syEnd);
             AddStudent("CIID6514Case3", schoolB, "White", syStart, syEnd);
+
+            // The cases below put more than one race at the SAME school. RDS.vwUnduplicatedRaceMap
+            // keeps the most recent race instead of reporting DemographicRaceTwoOrMoreRaces.
+
+            // Case 4: one enrollment, race changes partway through the year.
+            // Expected: BlackorAfricanAmerican only (latest RecordStartDateTime).
+            AddStudent("CIID6514Case4", schoolA, "White", syStart, syEnd);
+            AddRace("CIID6514Case4", schoolA, "BlackorAfricanAmerican", Date("10/1", schoolYear - 1));
+
+            // Case 5: two enrollments at the same school, both race rows start on the same date,
+            // each tied to a different enrollment. Expected: White only (race from the later enrollment;
+            // alphabetical order alone would have picked BlackorAfricanAmerican).
+            var case5Entry2 = Date("1/5", schoolYear);
+            AddStudent("CIID6514Case5", schoolA, "BlackorAfricanAmerican", syStart, Date("12/20", schoolYear - 1), addRace: false);
+            AddStudent("CIID6514Case5", schoolA, "White", case5Entry2, syEnd, addRace: false);
+            AddRace("CIID6514Case5", schoolA, "BlackorAfricanAmerican", syStart, syStart);
+            AddRace("CIID6514Case5", schoolA, "White", syStart, case5Entry2);
+
+            // Case 6: complete tie (same start date, no enrollment link).
+            // Expected: Asian only (lowest race code, so the pick is repeatable).
+            AddStudent("CIID6514Case6", schoolA, "White", syStart, syEnd);
+            AddRace("CIID6514Case6", schoolA, "Asian", syStart);
         }
     }
 }
