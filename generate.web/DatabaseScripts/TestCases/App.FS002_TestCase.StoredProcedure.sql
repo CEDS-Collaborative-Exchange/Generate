@@ -320,6 +320,31 @@ BEGIN
 			AND stg.SchoolIdentifierSea = tru.SchoolIdentifierSea
 	WHERE stg.RaceEdFactsCode <> 'HI7'
 
+	--Mirrors RDS.Get_CountSQL (#EXCLUDE): when the CHDCTAGEDD toggle lists the ages that
+	--Developmental Delay is valid for, a student with a DD primary disability at any other age
+	--is removed from all 002 counts (not just the disability category sets).
+	IF OBJECT_ID('tempdb..#ddValidAges') IS NOT NULL DROP TABLE #ddValidAges
+
+	SELECT DISTINCT CAST(REPLACE(r.ResponseValue, ' Years', '') AS INT) AS AgeValue
+	INTO #ddValidAges
+	FROM app.ToggleResponses r
+	JOIN app.ToggleQuestions q
+		ON r.ToggleQuestionId = q.ToggleQuestionId
+	WHERE q.EmapsQuestionAbbrv = 'CHDCTAGEDD'
+		AND ISNUMERIC(REPLACE(r.ResponseValue, ' Years', '')) = 1
+
+	IF EXISTS (SELECT 1 FROM #ddValidAges)
+	BEGIN
+		DELETE stg
+		FROM #c002Staging stg
+		WHERE stg.StudentIdentifierState IN (
+			SELECT dd.StudentIdentifierState
+			FROM #c002Staging dd
+			WHERE dd.IdeaDisabilityTypeCode = 'DD'
+				AND dd.AgeValue NOT IN (SELECT AgeValue FROM #ddValidAges)
+		)
+	END
+
 	-------------------------------------------------
 	-- Gather, evaluate & record the results
 	-------------------------------------------------
