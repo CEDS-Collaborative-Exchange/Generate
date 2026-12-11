@@ -249,8 +249,8 @@ BEGIN
 		LEFT JOIN RDS.vwUnduplicatedRaceMap spr 
 			ON ske.SchoolYear = spr.SchoolYear
 			AND ske.StudentIdentifierState = spr.StudentIdentifierState
-			AND (ske.SchoolIdentifierSea = spr.SchoolIdentifierSea
-				OR ske.LEAIdentifierSeaAccountability = spr.LeaIdentifierSeaAccountability)
+			AND ISNULL(ske.LEAIdentifierSeaAccountability,'') = ISNULL(spr.LeaIdentifierSeaAccountability,'')
+			AND ISNULL(ske.SchoolIdentifierSea,'') = ISNULL(spr.SchoolIdentifierSea,'')
 	--cohort (RDS)
 		-- LEFT JOIN RDS.DimCohortStatuses rdcs
 		-- 	ON ISNULL(ske.CohortDescription, 'MISSING') = ISNULL(rdcs.NotSureYet , 'MISSING')
