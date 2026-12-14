@@ -12,4 +12,11 @@ StoredProcedures\\Drop,RDS.Get_UpdatedReportDebugData.StoredProcedure.sql,0
 StoredProcedures\\Create,RDS.Get_UpdatedReportDebugData.StoredProcedure.sql,0
 StoredProcedures\\Drop,Utilities.Get_StagingColumnPopulation.StoredProcedure.sql,0
 StoredProcedures\\Create,Utilities.Get_StagingColumnPopulation.StoredProcedure.sql,0
+TestCases,App.FS002_TestCase.StoredProcedure.sql,0
+TestCases,App.FS006_TestCase.StoredProcedure.sql,0
+TestCases,App.FS009_TestCase.StoredProcedure.sql,0
+TestCases,App.FS052_TestCase.StoredProcedure.sql,0
+TestCases,App.FS118_TestCase.StoredProcedure.sql,0
+TestCases,App.FS141_TestCase.StoredProcedure.sql,0
+TestCases,App.FS194_TestCase.StoredProcedure.sql,0
 VersionUpdates\\14.2_prerelease,UpdateDbVersion.sql,0
