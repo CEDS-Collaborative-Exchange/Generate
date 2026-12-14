@@ -49,6 +49,20 @@ BEGIN
 	declare @SYStart varchar(10) = CAST('07/01/' + CAST(@SchoolYear - 1 AS VARCHAR(4)) AS DATE)
 	declare @SYEnd varchar(10) = CAST('06/30/' + CAST(@SchoolYear AS VARCHAR(4)) AS DATE)
 
+	--Age is calculated as of the HOMELESSAGE toggle date (default 06/30 of the school year),
+	--matching Staging-to-FactK12StudentCounts_Homeless
+	DECLARE @HomelessAgeDate DATE
+	SELECT @HomelessAgeDate = tr.ResponseValue
+	FROM App.ToggleQuestions tq
+	JOIN App.ToggleResponses tr
+		ON tq.ToggleQuestionId = tr.ToggleQuestionId
+	WHERE tq.EmapsQuestionAbbrv = 'HOMELESSAGE'
+
+	IF ISNULL(@HomelessAgeDate, '') = ''
+	BEGIN
+		SELECT @HomelessAgeDate = CAST(CAST(@SchoolYear AS CHAR(4)) + '-06-30' AS DATE)
+	END
+
 	--Get the LEAs that should not be reported against
 	IF OBJECT_ID('tempdb..#excludedLeas') IS NOT NULL
 	DROP TABLE #excludedLeas
@@ -98,7 +112,7 @@ BEGIN
 		AND hmStatus.Homelessness_StatusStartDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEnd)
 --age
 	JOIN RDS.DimAges rda
-		ON RDS.Get_Age(ske.Birthdate, @SYStart) = rda.AgeValue
+		ON RDS.Get_Age(ske.Birthdate, @HomelessAgeDate) = rda.AgeValue
 
 	WHERE hmStatus.HomelessServicedIndicator = 1
 	AND ske.Schoolyear = CAST(@SchoolYear AS VARCHAR)

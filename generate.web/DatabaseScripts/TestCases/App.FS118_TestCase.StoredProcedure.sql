@@ -67,6 +67,20 @@ BEGIN
 	declare @SYStart varchar(10) = CAST('07/01/' + CAST(@SchoolYear - 1 AS VARCHAR(4)) AS DATE)
 	declare @SYEnd varchar(10) = CAST('06/30/' + CAST(@SchoolYear AS VARCHAR(4)) AS DATE)
 
+	--Age is calculated as of the HOMELESSAGE toggle date (default 06/30 of the school year),
+	--matching Staging-to-FactK12StudentCounts_Homeless
+	DECLARE @HomelessAgeDate DATE
+	SELECT @HomelessAgeDate = tr.ResponseValue
+	FROM App.ToggleQuestions tq
+	JOIN App.ToggleResponses tr
+		ON tq.ToggleQuestionId = tr.ToggleQuestionId
+	WHERE tq.EmapsQuestionAbbrv = 'HOMELESSAGE'
+
+	IF ISNULL(@HomelessAgeDate, '') = ''
+	BEGIN
+		SELECT @HomelessAgeDate = CAST(CAST(@SchoolYear AS CHAR(4)) + '-06-30' AS DATE)
+	END
+
 	-- Get Custom Child Count Date
 	DECLARE @cutOffMonth INT, @cutOffDay INT, @customFactTypeDate VARCHAR(10), @childCountDate date
 	set @cutOffMonth = 11
@@ -181,8 +195,8 @@ BEGIN
 		END AS HomelessPrimaryNighttimeResidenceEdFactsCode
 
 	--Age/Grade
-		, CASE WHEN rds.Get_Age(ske.Birthdate, @SYStart) >= 3
-					AND rds.Get_Age(ske.Birthdate, @SYStart) <= 5
+		, CASE WHEN rds.Get_Age(ske.Birthdate, @HomelessAgeDate) >= 3
+					AND rds.Get_Age(ske.Birthdate, @HomelessAgeDate) <= 5
 					AND ISNULL(ske.GradeLevel, 'PK') in ('PK', 'PK_1')
 				THEN '3TO5NOTK'
 				ELSE ISNULL(ske.GradeLevel, 'MISSING')
@@ -200,15 +214,17 @@ BEGIN
 			WHEN migrant.MigrantStatus = 1 THEN 'MS'
 			ELSE 'MISSING'
 		END AS MigrantStatusEdFactsCode
+		, CASE WHEN sko118.LeaIdentifierSea IS NULL THEN 0 ELSE 1 END AS LeaExistsInK12Organization
 	INTO #C118Staging
 	FROM Staging.K12Enrollment ske
 	-- Mirrors the real migration's DimLeas resolution (Staging.Staging-to-FactK12StudentCounts
 	-- resolves LeaId via RDS.DimLeas, which is sourced from Staging.K12Organization) - an
 	-- enrollment row whose LEA identifier doesn't exist in K12Organization at all never
-	-- produces a valid LeaId, so the real report drops it. A handful of malformed test
-	-- students (e.g. CID4771118, CIID398600) reference LEA codes with no K12Organization
-	-- row, which inflated this test's counts relative to the real migrated data.
-	JOIN Staging.K12Organization sko118
+	-- produces a valid LeaId (it gets LeaId -1), so the real report drops it at the LEA level
+	-- but still counts the student at the SEA level. A handful of malformed test students
+	-- (e.g. CID4771118, CIID398600) reference LEA codes with no K12Organization row, so the
+	-- LEA test cases filter on LeaExistsInK12Organization = 1 while the SEA cases keep them.
+	LEFT JOIN Staging.K12Organization sko118
 		ON ske.LeaIdentifierSeaAccountability = sko118.LeaIdentifierSea
 	--homeless
 	JOIN Staging.PersonStatus hmStatus
@@ -259,7 +275,7 @@ BEGIN
 	--race (rds)
 	LEFT JOIN RDS.DimRaces rdr
 		ON (ske.HispanicLatinoEthnicity = 1 and rdr.RaceEdFactsCode = 'HI7')
-			OR (ske.HispanicLatinoEthnicity = 0 AND replace(spr.RaceType, '_1', '') = rdr.RaceCode)
+			OR (ISNULL(ske.HispanicLatinoEthnicity, 0) = 0 AND replace(spr.RaceType, '_1', '') = rdr.RaceCode)
 
 	-- Mirrors the real report's #categorySet filter (dgl.GradeLevelEdFactsCode NOT IN
 	-- ('AE','13','UG')) in RDS.Get_CountSQL for 118-*-CSB/CSF/CSG/etc: ABE is NOT excluded
@@ -268,6 +284,11 @@ BEGIN
 	WHERE hmStatus.HomelessnessStatus = 1
 			AND hmStatus.Homelessness_StatusStartDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEnd)
 			AND isnull(ske.GradeLevel, 'xx') not in ('AE', '13', 'UG', 'AE_1', '13_1', 'UG_1')
+
+	-- SEA category set cases count every category value a student had across all of their
+	-- enrollments (COUNT DISTINCT student per category), matching the real SEA report, which
+	-- builds #categorySet per student/enrollment and counts distinct students per category.
+	-- Only the TOT case still dedups to one row per student.
 
 	/**********************************************************************
 		Test Case 1:
@@ -285,7 +306,6 @@ BEGIN
 	-- Mirrors #cat_GRADELEVEL in the real 118-sea-CSA query, which restricts to
 	-- KG-12/3TO5NOTK (via CategoryOptions) - ABE is not one of those options.
 	WHERE GradeLevelEdFactsCode not in ('PK', 'PK_1','MISSING','ABE','ABE_1')
-		AND rownum = 1
 	GROUP BY GradeLevelEdFactsCode
 
 	INSERT INTO App.SqlUnitTestCaseResult (
@@ -329,7 +349,6 @@ BEGIN
 	INTO #S_CSB
 	FROM cte 
 	WHERE HomelessPrimaryNighttimeResidenceEdFactsCode <> 'MISSING'
-		AND rownum = 1
 	GROUP BY HomelessPrimaryNighttimeResidenceEdFactsCode
 
 	INSERT INTO App.SqlUnitTestCaseResult (
@@ -373,7 +392,6 @@ BEGIN
 	INTO #S_CSC
 	FROM cte 
 	WHERE DisabilityStatusEdFactsCode <> 'MISSING'
-		AND rownum = 1
 	GROUP BY DisabilityStatusEdFactsCode
 		
 	INSERT INTO App.SqlUnitTestCaseResult (
@@ -418,7 +436,6 @@ BEGIN
 	INTO #S_CSD
 	FROM cte
 	WHERE EnglishLearnerStatusEdFactsCode = 'LEP'
-		AND rownum = 1
 	GROUP BY EnglishLearnerStatusEdFactsCode
 		
 	INSERT INTO App.SqlUnitTestCaseResult (
@@ -463,7 +480,6 @@ BEGIN
 	INTO #S_CSE
 	FROM cte
 	WHERE MigrantStatusEdFactsCode <> 'MISSING'
-		AND rownum = 1
 	GROUP BY MigrantStatusEdFactsCode
 		
 	INSERT INTO App.SqlUnitTestCaseResult (
@@ -507,7 +523,6 @@ BEGIN
 	INTO #S_CSF
 	FROM cte
 	WHERE HomelessUnaccompaniedYouthEdFactsCode <> 'MISSING'
-		AND rownum = 1
 	GROUP BY HomelessUnaccompaniedYouthEdFactsCode
 		
 	INSERT INTO App.SqlUnitTestCaseResult (
@@ -552,7 +567,6 @@ BEGIN
 	FROM cte
 	WHERE HomelessUnaccompaniedYouthEdFactsCode <> 'MISSING'
 	AND HomelessPrimaryNighttimeResidenceEdFactsCode <> 'MISSING'
-		AND rownum = 1
 	GROUP BY HomelessUnaccompaniedYouthEdFactsCode
 			, HomelessPrimaryNighttimeResidenceEdFactsCode
 
@@ -599,7 +613,6 @@ BEGIN
 	INTO #S_CSH
 	FROM cte
 	WHERE RaceEdFactsCode is not null -- JW 4/5/2024
-		AND rownum = 1
 	GROUP BY RaceEdFactsCode
 		
 	INSERT INTO App.SqlUnitTestCaseResult (
@@ -678,8 +691,9 @@ BEGIN
 		CSA at the LEA level - Student Count by Age/Grade (Basic)
 	***********************************************************************/
 	;with cte as (
-		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum' 
+		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum'
 		from #C118Staging
+		where LeaExistsInK12Organization = 1
 	)
 	SELECT 
 		GradeLevelEdFactsCode
@@ -732,8 +746,9 @@ BEGIN
 		CSB at the LEA level - Student Count by Homeless Primary Nighttime Residence
 	***********************************************************************/
 	;with cte as (
-		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum' 
+		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum'
 		from #C118Staging
+		where LeaExistsInK12Organization = 1
 	)
 	SELECT 
 		HomelessPrimaryNighttimeResidenceEdFactsCode
@@ -784,8 +799,9 @@ BEGIN
 		CSC at the LEA level - Student Count by Disability Status (Only)
 	***********************************************************************/
 	;with cte as (
-		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum' 
+		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum'
 		from #C118Staging
+		where LeaExistsInK12Organization = 1
 	)
 	SELECT 
 		DisabilityStatusEdFactsCode
@@ -836,8 +852,9 @@ BEGIN
 		CSD at the LEA level - Student Count by English Learner Status (Only)
 	***********************************************************************/
 	;with cte as (
-		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum' 
+		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum'
 		from #C118Staging
+		where LeaExistsInK12Organization = 1
 	)
 	SELECT 
 		EnglishLearnerStatusEdFactsCode
@@ -887,8 +904,9 @@ BEGIN
 		CSE at the LEA level - Student Count by Migratory Status
 	***********************************************************************/
 	;with cte as (
-		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum' 
+		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum'
 		from #C118Staging
+		where LeaExistsInK12Organization = 1
 	)
 	SELECT 
 		MigrantStatusEdFactsCode
@@ -938,8 +956,9 @@ BEGIN
 		CSF at the LEA level - Student Count by Homeless Unaccompanied Youth Status
 	***********************************************************************/
 	;with cte as (
-		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum' 
+		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum'
 		from #C118Staging
+		where LeaExistsInK12Organization = 1
 	)
 	SELECT 
 		HomelessUnaccompaniedYouthEdFactsCode
@@ -988,8 +1007,9 @@ BEGIN
 								by Homeless Primary Nighttime Residence
 	***********************************************************************/
 	;with cte as (
-		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum' 
+		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum'
 		from #C118Staging
+		where LeaExistsInK12Organization = 1
 	)
 	SELECT 
 		HomelessUnaccompaniedYouthEdFactsCode
@@ -1044,8 +1064,9 @@ BEGIN
 		CSH at the LEA level - Student Count by Racial Ethnic
 	***********************************************************************/
 	;with cte as (
-		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum' 
+		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum'
 		from #C118Staging
+		where LeaExistsInK12Organization = 1
 	)
 	SELECT 
 		RaceEdFactsCode
@@ -1095,8 +1116,9 @@ BEGIN
 		TOT at the LEA level
 	***********************************************************************/
 	;with cte as (
-		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum' 
+		select *, ROW_NUMBER() OVER(PARTITION BY StudentIdentifierState, LeaIdentifierSeaAccountability ORDER BY EnrollmentEntryDate) as 'rownum'
 		from #C118Staging
+		where LeaExistsInK12Organization = 1
 	)
 	SELECT 
 		s.LeaIdentifierSeaAccountability

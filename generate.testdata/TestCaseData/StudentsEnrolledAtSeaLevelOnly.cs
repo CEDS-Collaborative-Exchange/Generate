@@ -77,6 +77,7 @@ namespace generate.testdata.TestCaseData
 
             var discipline1 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "9990000003",
                 LeaIdentifierSeaAccountability = org.LeaIdentifierSea,
                 IncidentIdentifier = "SEA9990001",
@@ -90,6 +91,7 @@ namespace generate.testdata.TestCaseData
 
             var discipline2 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "9990000003",
                 LeaIdentifierSeaAccountability = org.LeaIdentifierSea,
                 IncidentIdentifier = "SEA9990002",
@@ -101,6 +103,7 @@ namespace generate.testdata.TestCaseData
 
             var discipline3 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "9990000003",
                 LeaIdentifierSeaAccountability = org.LeaIdentifierSea,
                 IncidentIdentifier = "SEA9990003",

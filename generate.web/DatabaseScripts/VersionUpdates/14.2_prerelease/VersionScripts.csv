@@ -39,3 +39,11 @@ Views\\Create,RDS.vwUnduplicatedRaceMap.View.sql,0
 Views\\Drop,Debug.vwNeglectedOrDelinquent_StagingTables.View.sql,0
 Views\\Create,Debug.vwNeglectedOrDelinquent_StagingTables.View.sql,0
 VersionUpdates\\14.2_prerelease,UpdateDbVersion.sql,0
+TestCases,App.FS002_TestCase.StoredProcedure.sql,0
+TestCases,App.FS006_TestCase.StoredProcedure.sql,0
+TestCases,App.FS009_TestCase.StoredProcedure.sql,0
+TestCases,App.FS052_TestCase.StoredProcedure.sql,0
+TestCases,App.FS118_TestCase.StoredProcedure.sql,0
+TestCases,App.FS141_TestCase.StoredProcedure.sql,0
+TestCases,App.FS194_TestCase.StoredProcedure.sql,0
+VersionUpdates\\14.2_prerelease,UpdateDbVersion.sql,0

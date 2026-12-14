@@ -3,6 +3,7 @@
 AS
 BEGIN
 	IF OBJECT_ID('tempdb..#C141Staging') IS NOT NULL DROP TABLE #C141Staging
+	IF OBJECT_ID('tempdb..#C141StagingSea') IS NOT NULL DROP TABLE #C141StagingSea
 	IF OBJECT_ID('tempdb..#SEA_CSA') IS NOT NULL DROP TABLE #SEA_CSA
 	IF OBJECT_ID('tempdb..#SEA_CSB') IS NOT NULL DROP TABLE #SEA_CSB
 	IF OBJECT_ID('tempdb..#SEA_CSC') IS NOT NULL DROP TABLE #SEA_CSC
@@ -166,6 +167,23 @@ BEGIN
 	WHERE School_IsReportedFederally = 0
 		OR School_OperationalStatus in ('Closed', 'FutureSchool', 'Inactive', 'MISSING', 'Closed_1', 'FutureSchool_1', 'Inactive_1')
 
+	--SEA level population: RDS.Get_CountSQL removes enrollments whose LEA or School is not
+	--reported federally (DimLeas/DimK12Schools.ReportedFederally <> 1) before the SEA counts.
+	--Operational status (Closed, Inactive, etc.) is not applied at the SEA level.
+	IF OBJECT_ID('tempdb..#C141StagingSea') IS NOT NULL DROP TABLE #C141StagingSea
+
+	SELECT s.*
+	INTO #C141StagingSea
+	FROM #C141Staging s
+	WHERE NOT EXISTS (
+			SELECT 1 FROM Staging.K12Organization o
+			WHERE o.LeaIdentifierSea = s.LeaIdentifierSeaAccountability
+				AND o.LEA_IsReportedFederally = 0)
+		AND NOT EXISTS (
+			SELECT 1 FROM Staging.K12Organization o
+			WHERE o.SchoolIdentifierSea = s.SchoolIdentifierSea
+				AND o.School_IsReportedFederally = 0)
+
 ---------------------------------
 -- CSA
 ---------------------------------
@@ -180,7 +198,7 @@ BEGIN
 		GradeLevel
 		,COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 	INTO #SEA_CSA
-	FROM #C141Staging 
+	FROM #C141StagingSea
 	GROUP BY GradeLevel
 
 	INSERT INTO App.SqlUnitTestCaseResult 
@@ -315,7 +333,7 @@ BEGIN
 			 Iso6392LanguageCodeEdFactsCode
 			,COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 		INTO #SEA_CSB
-		FROM #C141Staging 
+		FROM #C141StagingSea
 		GROUP BY Iso6392LanguageCodeEdFactsCode
 
 		INSERT INTO App.SqlUnitTestCaseResult 
@@ -451,7 +469,7 @@ BEGIN
 			 RaceEdFactsCode
 			,COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 		INTO #SEA_CSC
-		FROM #C141Staging 
+		FROM #C141StagingSea
 		GROUP BY RaceEdFactsCode
 
 		INSERT INTO App.SqlUnitTestCaseResult 
@@ -588,7 +606,7 @@ BEGIN
 			 DisabilityStatus
 			,COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 		INTO #SEA_CSD
-		FROM #C141Staging 
+		FROM #C141StagingSea
 		GROUP BY DisabilityStatus
 
 		INSERT INTO App.SqlUnitTestCaseResult 
@@ -722,7 +740,7 @@ BEGIN
 		SELECT 
 			COUNT(DISTINCT StudentIdentifierState) AS StudentCount
 		INTO #SEA_TOT
-		FROM #C141Staging 
+		FROM #C141StagingSea
 
 		INSERT INTO App.SqlUnitTestCaseResult 
 		(
