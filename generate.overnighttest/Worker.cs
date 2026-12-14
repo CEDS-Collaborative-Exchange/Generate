@@ -451,6 +451,39 @@ namespace generate.overnighttest
                 ExitWithCode(EXIT_CODES.ToggleReportLock,ex);
             }
         }
+        /// <summary>
+        /// Reports whose LEA/School counts are built from another report's output, keyed by the
+        /// dependent report. FS052 and FS040 only count students in grades the LEA/School offers,
+        /// which RDS.Get_CountSQL reads from the FS039 (Grades Offered) report data; without 039 in
+        /// the same run their LEA/School rows are all zero counts.
+        /// </summary>
+        private static readonly Dictionary<string, string[]> ReportDependencies = new()
+        {
+            { "052", ["039"] },
+            { "040", ["039"] },
+        };
+
+        /// <summary>
+        /// Adds any reports the requested report codes depend on (e.g. 039 for 052) so they are
+        /// locked and generated in the same migration.
+        /// </summary>
+        private static string[] AddReportDependencies(string[] reportCodes)
+        {
+            var trimmed = reportCodes.Select(code => code.Trim()).Where(code => code.Length > 0).ToList();
+            var dependencies = trimmed
+                .SelectMany(code => ReportDependencies.TryGetValue(code, out var deps) ? deps : [])
+                .Where(dep => !trimmed.Contains(dep))
+                .Distinct()
+                .ToList();
+
+            if (dependencies.Count > 0)
+            {
+                Console.WriteLine($"Adding report dependencies to the migration: {string.Join(",", dependencies)}");
+            }
+
+            return [.. trimmed, .. dependencies];
+        }
+
         private void RunMigration(string? migrateFactRecords)
         {
             try
@@ -464,8 +497,12 @@ namespace generate.overnighttest
                 {
                     Dictionary<string, IList<string>> factTypeCodeToReportCodes = factTypeDescriptionToReportCodes(serviceProvider!);
                     factsToMigrate = migrateFactRecords.Split(",");
-                    if (factsToMigrate.Length == 1 && factTypeCodeToReportCodes.ContainsKey(factsToMigrate[0])) { 
-                          isFactType = true;         
+                    if (factsToMigrate.Length == 1 && factTypeCodeToReportCodes.ContainsKey(factsToMigrate[0])) {
+                          isFactType = true;
+                    }
+                    else
+                    {
+                        factsToMigrate = AddReportDependencies(factsToMigrate);
                     }
                 }
 
