@@ -187,6 +187,7 @@ namespace generate.testdata.TestCaseData
            
             var firstDisciplineCase1 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "CIID1528Case1",
                 LeaIdentifierSeaAccountability = firstOrg.LeaIdentifierSea,
                 SchoolIdentifierSea = firstOrg.SchoolIdentifierSea,               
@@ -202,6 +203,7 @@ namespace generate.testdata.TestCaseData
 
             var secondDisciplineCase1 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "CIID1528Case1",
                 LeaIdentifierSeaAccountability = firstOrg.LeaIdentifierSea,
                 SchoolIdentifierSea = firstOrg.SchoolIdentifierSea,
@@ -347,6 +349,7 @@ namespace generate.testdata.TestCaseData
 
             var firstDisciplineCase2 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "CIID1528Case2",
                 LeaIdentifierSeaAccountability = firstOrg.LeaIdentifierSea,
                 SchoolIdentifierSea = firstOrg.SchoolIdentifierSea,
@@ -362,6 +365,7 @@ namespace generate.testdata.TestCaseData
 
             var secondDisciplineCase2 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "CIID1528Case2",
                 LeaIdentifierSeaAccountability = firstOrg.LeaIdentifierSea,
                 SchoolIdentifierSea = firstOrg.SchoolIdentifierSea,
@@ -507,6 +511,7 @@ namespace generate.testdata.TestCaseData
 
            var firstDisciplineCase3 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "CIID1528Case3",
                 LeaIdentifierSeaAccountability = firstOrg.LeaIdentifierSea,
                 SchoolIdentifierSea = firstOrg.SchoolIdentifierSea,
@@ -522,6 +527,7 @@ namespace generate.testdata.TestCaseData
 
             var secondDisciplineCase3 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "CIID1528Case3",
                 LeaIdentifierSeaAccountability = firstOrg.LeaIdentifierSea,
                 SchoolIdentifierSea = firstOrg.SchoolIdentifierSea,
@@ -614,6 +620,7 @@ namespace generate.testdata.TestCaseData
          
             var firstDisciplineCase4 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "CIID1528Case4",
                 LeaIdentifierSeaAccountability = firstOrg.LeaIdentifierSea,
                 SchoolIdentifierSea = firstOrg.SchoolIdentifierSea,
@@ -629,6 +636,7 @@ namespace generate.testdata.TestCaseData
 
             var secondDisciplineCase4 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "CIID1528Case4",
                 LeaIdentifierSeaAccountability = firstOrg.LeaIdentifierSea,
                 //****School_Identifier_State = firstOrg.School_Identifier_State, - query all disapline where school is NULL
@@ -721,6 +729,7 @@ namespace generate.testdata.TestCaseData
 
             var firstDisciplineCase5 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "CIID1528Case5",
                 LeaIdentifierSeaAccountability = firstOrg.LeaIdentifierSea,
                 SchoolIdentifierSea = firstOrg.SchoolIdentifierSea,
@@ -867,6 +876,7 @@ namespace generate.testdata.TestCaseData
 
             var firstDisciplineCase6 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "CIID1528Case6",
                 LeaIdentifierSeaAccountability = firstOrg.LeaIdentifierSea,
                 SchoolIdentifierSea = firstOrg.SchoolIdentifierSea,
@@ -882,6 +892,7 @@ namespace generate.testdata.TestCaseData
 
             var secondDisciplineCase6 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "CIID1528Case6",
                 LeaIdentifierSeaAccountability = firstOrg.LeaIdentifierSea,
                 SchoolIdentifierSea = firstOrg.SchoolIdentifierSea,
@@ -973,6 +984,7 @@ namespace generate.testdata.TestCaseData
 
             var firstDisciplineCase7 = new core.Models.Staging.Discipline()
             {
+                SchoolYear = Convert.ToInt16(schoolYear),
                 StudentIdentifierState = "CIID1528Case7",
                 LeaIdentifierSeaAccountability = firstOrg.LeaIdentifierSea,
                 SchoolIdentifierSea = firstOrg.SchoolIdentifierSea,
