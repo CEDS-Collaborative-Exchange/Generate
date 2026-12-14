@@ -257,6 +257,7 @@ namespace generate.testdata.DataGenerators
                     StudentsEnrolledAtSeaLevelOnly.AppendTestCaseData(testData, globalRandom, _testDataHelper, SchoolYear);
                     StudentsEnrolledAtLeaLevelOnly.AppendTestCaseData(testData, globalRandom, _testDataHelper, SchoolYear);
                     CIID5128MulipleRace.AppendTestCaseData(testData, globalRandom, _testDataHelper, SchoolYear);
+                    CIID6514MultipleRaceSameLea.AppendTestCaseData(testData, globalRandom, _testDataHelper, SchoolYear);
                     CIID8750MultipleDisability.AppendTestCaseData(testData, globalRandom, _testDataHelper, SchoolYear);
                     CIID8750MultipleSex.AppendTestCaseData(testData, globalRandom, _testDataHelper, SchoolYear);
                     FS086_CIID8626.AppendTestCaseData(testData, globalRandom, _testDataHelper, SchoolYear);
