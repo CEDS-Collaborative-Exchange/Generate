@@ -259,17 +259,18 @@ BEGIN
 	-- record; summing DurationOfDisciplinaryAction over that fanned-out set would double-count
 	-- the same disciplinary action. This mirrors the same eligibility filters #C006Staging
 	-- itself uses (sppse/age/interim-removal/method), just without the fan-out-prone joins.
-	IF OBJECT_ID('tempdb..#StudentDurationTotal') IS NOT NULL DROP TABLE #StudentDurationTotal
+	-- Durations are summed per student, discipline method AND English Learner status (as of
+	-- each discipline date - the same LEP/NLEP rule #C006Staging uses, but via EXISTS so
+	-- overlapping PersonStatus records can't fan out the sum). The per-method and
+	-- per-student totals are derived from these sums below.
+	IF OBJECT_ID('tempdb..#StudentMethodDuration') IS NOT NULL DROP TABLE #StudentMethodDuration
 
 	SELECT
 		ske.StudentIdentifierState
-		,CASE
-			WHEN sum(cast(sd.DurationOfDisciplinaryAction as decimal(5,2))) >= 0.5
-				and sum(cast(sd.DurationOfDisciplinaryAction as decimal(5,2))) <= 10 THEN 'LTOREQ10'
-			WHEN sum(cast(sd.DurationOfDisciplinaryAction as decimal(5,2))) > 10 THEN 'GREATER10'
-			ELSE 'MISSING'
-		END AS RemovalLength
-	INTO #StudentDurationTotal
+		, sd.DisciplineMethodOfCwd AS DisciplineMethod
+		, el.EnglishLearnerStatusEdFactsCode
+		, sum(cast(sd.DurationOfDisciplinaryAction as decimal(7,2))) AS MethodDuration
+	INTO #StudentMethodDuration
 	FROM Staging.K12Enrollment ske
 	JOIN Staging.Discipline sd
 		ON sd.StudentIdentifierState = ske.StudentIdentifierState
@@ -283,6 +284,21 @@ BEGIN
 		AND ISNULL(sppse.SchoolIdentifierSea, '') = ISNULL(ske.SchoolIdentifierSea, '')
 		AND CAST(ISNULL(sd.DisciplinaryActionStartDate, '1900-01-01') AS DATE)
 			BETWEEN ISNULL(sppse.ProgramParticipationStartDate, @SYStart) AND ISNULL(sppse.ProgramParticipationExitDate, @SYEnd)
+	CROSS APPLY (
+		SELECT CASE
+			WHEN EXISTS (
+				SELECT 1
+				FROM Staging.PersonStatus sps
+				WHERE sps.StudentIdentifierState = sd.StudentIdentifierState
+					AND ISNULL(sps.LeaIdentifierSeaAccountability, '') = ISNULL(sd.LeaIdentifierSeaAccountability, '')
+					AND ISNULL(sps.SchoolIdentifierSea, '') = ISNULL(sd.SchoolIdentifierSea, '')
+					AND CAST(ISNULL(sd.DisciplinaryActionStartDate, '1900-01-01') AS DATE)
+						BETWEEN ISNULL(sps.EnglishLearner_StatusStartDate, @SYStart) AND ISNULL(sps.EnglishLearner_StatusExitDate, @SYEnd)
+					AND sps.EnglishLearnerStatus = 1
+			) THEN 'LEP'
+			ELSE 'NLEP'
+		END AS EnglishLearnerStatusEdFactsCode
+	) el
 	WHERE sppse.IDEAIndicator = 1
 		AND ske.Schoolyear = CAST(@SchoolYear AS VARCHAR)
 		AND ISNULL(sppse.IDEAEducationalEnvironmentForSchoolAge, '') NOT IN ('PPPS', 'PPPS_1')
@@ -293,29 +309,80 @@ BEGIN
 			BETWEEN @SYStart AND @SYEnd
 		AND ske.StudentIdentifierState not like 'CIID%'
 	GROUP BY ske.StudentIdentifierState
+		, sd.DisciplineMethodOfCwd
+		, el.EnglishLearnerStatusEdFactsCode
 
-	CREATE INDEX IX_StudentDurationTotal ON #StudentDurationTotal(StudentIdentifierState)
+	-- Removal length, matching RDS.Get_CountSQL for 006:
+	--   * Inclusion: the student's SUM of ALL in- and out-of-school removals must be >= 0.5
+	--     days (a student whose methods individually total < 0.5 is still included).
+	--   * Bucket: the days within the category-set row being counted, not the student's
+	--     overall total. For most category sets that is the days for THAT discipline method
+	--     (<= 10 -> LTOREQ10, else GREATER10), so a student can be LTOREQ10 for one method and
+	--     GREATER10 for another. For CSD (by English Learner status) it is the days for that
+	--     method while the student had that EL status.
+	IF OBJECT_ID('tempdb..#StudentTotalDuration') IS NOT NULL DROP TABLE #StudentTotalDuration
 
-	-- Set the EDFacts value for removal length.
-	-- FS006 spec: inclusion/removal-length is based on the SUM of ALL of a child's in- and
-	-- out-of-school suspensions/expulsions, not any single discipline method alone - a
-	-- student split across removal types that individually total less than 0.5 days must
-	-- still be included (and reported under each method they experienced). So every one of
-	-- that student's #C006Staging rows gets the same, student-total-based classification.
+	SELECT StudentIdentifierState, SUM(MethodDuration) AS TotalDuration
+	INTO #StudentTotalDuration
+	FROM #StudentMethodDuration
+	GROUP BY StudentIdentifierState
+
+	-- Per student and discipline method (CSA, CSB, CSC, ST1)
+	IF OBJECT_ID('tempdb..#StudentDurationTotal') IS NOT NULL DROP TABLE #StudentDurationTotal
+
+	SELECT
+		smd.StudentIdentifierState
+		, smd.DisciplineMethod
+		, CASE
+			WHEN tot.TotalDuration < 0.5 THEN 'MISSING'
+			WHEN SUM(smd.MethodDuration) <= 10 THEN 'LTOREQ10'
+			ELSE 'GREATER10'
+		END AS RemovalLength
+	INTO #StudentDurationTotal
+	FROM #StudentMethodDuration smd
+	JOIN #StudentTotalDuration tot
+		ON tot.StudentIdentifierState = smd.StudentIdentifierState
+	GROUP BY smd.StudentIdentifierState
+		, smd.DisciplineMethod
+		, tot.TotalDuration
+
+	CREATE INDEX IX_StudentDurationTotal ON #StudentDurationTotal(StudentIdentifierState, DisciplineMethod)
+
+	-- Per student, discipline method and English Learner status (CSD)
+	IF OBJECT_ID('tempdb..#StudentLepDurationTotal') IS NOT NULL DROP TABLE #StudentLepDurationTotal
+
+	SELECT
+		smd.StudentIdentifierState
+		, smd.DisciplineMethod
+		, smd.EnglishLearnerStatusEdFactsCode
+		, CASE
+			WHEN tot.TotalDuration < 0.5 THEN 'MISSING'
+			WHEN smd.MethodDuration <= 10 THEN 'LTOREQ10'
+			ELSE 'GREATER10'
+		END AS RemovalLength
+	INTO #StudentLepDurationTotal
+	FROM #StudentMethodDuration smd
+	JOIN #StudentTotalDuration tot
+		ON tot.StudentIdentifierState = smd.StudentIdentifierState
+
+	CREATE INDEX IX_StudentLepDurationTotal ON #StudentLepDurationTotal(StudentIdentifierState, DisciplineMethod, EnglishLearnerStatusEdFactsCode)
+
+	-- Set the EDFacts value for removal length (per student and discipline method)
 	UPDATE s
 	SET s.RemovalLength = tmp.RemovalLength
 	FROM #C006Staging s
 		INNER JOIN #StudentDurationTotal tmp
 			ON s.StudentIdentifierState = tmp.StudentIdentifierState
+			AND s.DisciplineMethod = tmp.DisciplineMethod
 
-	--Set the EDFacts value for removal length for the LEP status (same total-across-methods
-	--principle as above; EnglishLearnerStatusEdFactsCode is a per-student attribute so it
-	--doesn't change which rows share a duration total, only how that total is labeled).
+	-- Set the EDFacts value for removal length for CSD (per student, discipline method and EL status)
 	UPDATE s
 	SET s.LEPRemovalLength = tmp.RemovalLength
 	FROM #C006Staging s
-		INNER JOIN #StudentDurationTotal tmp
+		INNER JOIN #StudentLepDurationTotal tmp
 			ON s.StudentIdentifierState = tmp.StudentIdentifierState
+			AND s.DisciplineMethod = tmp.DisciplineMethod
+			AND s.EnglishLearnerStatusEdFactsCode = tmp.EnglishLearnerStatusEdFactsCode
 
 	/**********************************************************************
 		Test Case 1:
