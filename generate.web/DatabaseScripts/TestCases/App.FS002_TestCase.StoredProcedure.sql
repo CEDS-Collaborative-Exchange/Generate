@@ -7,9 +7,6 @@ BEGIN
 	IF OBJECT_ID('tempdb..#C002Staging') IS NOT NULL
 	DROP TABLE #C002Staging
 
-	IF OBJECT_ID('tempdb..#TempRacesUpdate') IS NOT NULL
-	DROP TABLE #TempRacesUpdate
-
 	IF OBJECT_ID('tempdb..#S_CSA') IS NOT NULL
 	DROP TABLE #S_CSA
 	IF OBJECT_ID('tempdb..#S_CSB') IS NOT NULL
@@ -189,18 +186,18 @@ BEGIN
 		END AS IdeaDisabilityTypeCode,
 		CASE 
 			WHEN ske.HispanicLatinoEthnicity = 1 THEN 'HI7' 
-			WHEN spr.RaceType = 'AmericanIndianorAlaskaNative' THEN 'AM7'
-			WHEN spr.RaceType = 'Asian' THEN 'AS7'
-			WHEN spr.RaceType = 'BlackorAfricanAmerican' THEN 'BL7'
-			WHEN spr.RaceType = 'NativeHawaiianorOtherPacificIslander' THEN 'PI7'
-			WHEN spr.RaceType = 'White' THEN 'WH7'
-			WHEN spr.RaceType = 'TwoorMoreRaces' THEN 'MU7'
-			WHEN spr.RaceType = 'AmericanIndianorAlaskaNative_1' THEN 'AM7'
-			WHEN spr.RaceType = 'Asian_1' THEN 'AS7'
-			WHEN spr.RaceType = 'BlackorAfricanAmerican_1' THEN 'BL7'
-			WHEN spr.RaceType = 'NativeHawaiianorOtherPacificIslander_1' THEN 'PI7'
-			WHEN spr.RaceType = 'White_1' THEN 'WH7'
-			WHEN spr.RaceType = 'TwoorMoreRaces_1' THEN 'MU7'
+			WHEN spr.RaceMap = 'AmericanIndianorAlaskaNative' THEN 'AM7'
+			WHEN spr.RaceMap = 'Asian' THEN 'AS7'
+			WHEN spr.RaceMap = 'BlackorAfricanAmerican' THEN 'BL7'
+			WHEN spr.RaceMap = 'NativeHawaiianorOtherPacificIslander' THEN 'PI7'
+			WHEN spr.RaceMap = 'White' THEN 'WH7'
+			WHEN spr.RaceMap IN ('TwoorMoreRaces', 'DemographicRaceTwoOrMoreRaces') THEN 'MU7'
+			WHEN spr.RaceMap = 'AmericanIndianorAlaskaNative_1' THEN 'AM7'
+			WHEN spr.RaceMap = 'Asian_1' THEN 'AS7'
+			WHEN spr.RaceMap = 'BlackorAfricanAmerican_1' THEN 'BL7'
+			WHEN spr.RaceMap = 'NativeHawaiianorOtherPacificIslander_1' THEN 'PI7'
+			WHEN spr.RaceMap = 'White_1' THEN 'WH7'
+			WHEN spr.RaceMap IN ('TwoorMoreRaces_1', 'DemographicRaceTwoOrMoreRaces_1') THEN 'MU7'
 		END AS RaceEdFactsCode,
 		CASE ske.Sex
 				WHEN 'Male' THEN 'M'
@@ -247,13 +244,14 @@ BEGIN
 			AND @ChildCountDate BETWEEN idea.RecordStartDateTime AND ISNULL(idea.RecordEndDateTime, GETDATE())
 			AND idea.IsPrimaryDisability = 1
 
-		LEFT JOIN Staging.K12PersonRace spr
+		--Mirrors Staging-to-FactK12StudentCounts_ChildCount: one race per student / LEA / school,
+		--resolved by RDS.vwUnduplicatedRaceMap (most recent race row wins, CIID-6514). Multiple race
+		--rows at a school are no longer reported as Two or More Races.
+		LEFT JOIN RDS.vwUnduplicatedRaceMap spr
 			ON ske.SchoolYear = spr.SchoolYear
 			AND ske.StudentIdentifierState = spr.StudentIdentifierState
 			AND ISNULL(ske.LeaIdentifierSeaAccountability, '') = ISNULL(spr.LeaIdentifierSeaAccountability, '')
 			AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(spr.SchoolIdentifierSea, '')
-			AND spr.RecordStartDateTime is not null
-			AND @ChildCountDate BETWEEN spr.RecordStartDateTime AND ISNULL(spr.RecordEndDateTime, GETDATE())
 			
 		LEFT JOIN Staging.PersonStatus el 
 			ON ske.StudentIdentifierState = el.StudentIdentifierState
@@ -272,54 +270,6 @@ BEGIN
 				AND ske.GradeLevel NOT IN ('PK', 'PK_1')))
 		
 	
-	--Handle the Race records to match the unduplicated code 
-	IF OBJECT_ID('tempdb..#tempRacesUpdate') IS NOT NULL
-	drop table #tempRacesUpdate
-
-	--Update #c002Staging records for the same Lea/School to Multiple 
-	SELECT 
-		StudentIdentifierState
-		, LeaIdentifierSeaAccountability
-		, SchoolIdentifierSea
-		, rdr.RaceCode
-		, SchoolYear
-	INTO #TempRacesUpdate
-	FROM (
-		SELECT 
-			  StudentIdentifierState
-			, LeaIdentifierSeaAccountability
-			, SchoolIdentifierSea
-			, CASE 
-				WHEN COUNT(OutputCode) > 1 THEN 'TwoOrMoreRaces'
-				ELSE MAX(OutputCode)
-			END as RaceCode
-			, spr.SchoolYear
-		FROM Staging.K12PersonRace spr
-		JOIN Staging.SourceSystemReferenceData sssrd
-			ON spr.RaceType = sssrd.InputCode
-			AND spr.SchoolYear = sssrd.SchoolYear
-			AND sssrd.TableName = 'RefRace'
-		WHERE OutputCode <> 'TwoOrMoreRaces'	
-		GROUP BY
-			StudentIdentifierState
-			, LeaIdentifierSeaAccountability
-			, SchoolIdentifierSea
-			, spr.SchoolYear
-	) AS stagingRaces
-	JOIN RDS.DimRaces rdr
-		ON stagingRaces.RaceCode = rdr.RaceCode
-	WHERE stagingRaces.RaceCode = 'TwoOrMoreRaces'
-
-
-	UPDATE stg 
-	SET RaceEdFactsCode = 'MU7'
-	FROM #c002Staging stg
-		INNER JOIN #TempRacesUpdate tru
-			ON stg.StudentIdentifierState = tru.StudentIdentifierState
-			AND stg.LeaIdentifierSeaAccountability = tru.LeaIdentifierSeaAccountability
-			AND stg.SchoolIdentifierSea = tru.SchoolIdentifierSea
-	WHERE stg.RaceEdFactsCode <> 'HI7'
-
 	--Mirrors RDS.Get_CountSQL (#EXCLUDE): when the CHDCTAGEDD toggle lists the ages that
 	--Developmental Delay is valid for, a student with a DD primary disability at any other age
 	--is removed from all 002 counts (not just the disability category sets).
