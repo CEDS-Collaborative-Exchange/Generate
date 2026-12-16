@@ -51,6 +51,12 @@ namespace generate.background.Controllers
             return _appUpdateService.GetDownloadedUpdates(_hostingEnvironment.ContentRootPath);
         }
 
+        [HttpGet("backups")]
+        public ActionResult<IEnumerable<UpdateBackupDto>> Backups()
+        {
+            return _appUpdateService.GetBackups(_hostingEnvironment.ContentRootPath);
+        }
+
         [HttpPost("download")]
         public IActionResult DownloadUpdates()
         {

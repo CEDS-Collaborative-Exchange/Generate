@@ -65,6 +65,36 @@ namespace generate.test.Background.Controllers
 
 
         [Fact]
+        public void Backups()
+        {
+            // Arrange
+
+            var logger = Mock.Of<ILogger<BackgroundUpdateController>>();
+            var hostingEnvironment = Mock.Of<IHostEnvironment>();
+            var backgroundUpdateService = new Mock<IAppUpdateService>();
+            var hangfireHelper = Mock.Of<IHangfireHelper>();
+
+            var backups = new List<UpdateBackupDto>()
+            {
+                new UpdateBackupDto() { FileName = "generate.web_backup.zip", LastModified = new DateTime(2026, 1, 15) }
+            };
+
+            backgroundUpdateService.Setup(x => x.GetBackups(It.IsAny<string>())).Returns(backups);
+
+            var controller = new BackgroundUpdateController(logger, hostingEnvironment, backgroundUpdateService.Object, hangfireHelper, Options.Create(new AppSettings()));
+
+            // Act
+
+            var response = controller.Backups();
+
+            // Assert
+
+            var backup = Assert.Single(response.Value);
+            Assert.Equal("generate.web_backup.zip", backup.FileName);
+        }
+
+
+        [Fact]
         public void DownloadUpdates()
         {
             // Arrange

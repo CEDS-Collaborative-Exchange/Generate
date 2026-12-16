@@ -5,6 +5,7 @@ import { catchError, map, tap, throwError } from 'rxjs';
 import { AppConfig } from '../../app.config';
 import { UpdatePackage } from '../../models/app/update-package';
 import { UpdateStatus } from '../../models/app/update-status';
+import { UpdateBackups } from '../../models/app/update-backup';
 import { BaseService } from '../base.service';
 
 /**
@@ -89,6 +90,17 @@ export class GenerateUpdateService extends BaseService {
                 catchError(this.handleUpdateError)
             );
 
+
+    }
+
+    getBackups(): Observable<UpdateBackups> {
+
+        return this.http.get<UpdateBackups>(this._apiUrl + '/backups').pipe(
+            tap(() => {
+                this.log(`getBackups`)
+            }),
+            catchError(this.handleError)
+        );
 
     }
 

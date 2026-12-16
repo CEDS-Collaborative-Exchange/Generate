@@ -5,6 +5,7 @@ import { GenerateUpdateService } from '../../services/app/generate-update.servic
 import { forkJoin, Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { UpdatePackage } from '../../models/app/update-package';
+import { UpdateBackup } from '../../models/app/update-backup';
 
 import { UpdateStatus } from 'src/app/models/app/update-status';
 import { AppConfig } from 'src/app/app.config';
@@ -43,6 +44,10 @@ export class UpdateComponent implements AfterViewInit, OnDestroy {
     resultMessage: string;
     errorMessage: string;
     databaseBackupSuggested: boolean = false;
+    // Backups from a previous update, shown in the popup before a download.
+    existingBackups: Array<UpdateBackup> = [];
+    // Whether applying the next update overwrites those backups (legacy file-copy updates only).
+    backupsOverwrittenOnUpdate: boolean = false;
     pollTimeout: any;
     updateProcessing: boolean = false;
     downloadingUpdates: boolean = false;
@@ -217,40 +222,20 @@ export class UpdateComponent implements AfterViewInit, OnDestroy {
         ).subscribe(data => {
 
             this.applyStatus(data[0]);
+
+            let pending = data[1];
+            let downloaded = data[2];
+
+            // Show the available updates even when the downloaded list can't be read (e.g. the
+            // background site is unreachable or the two sites disagree), instead of hiding them
+            // behind the error.
+            this.setPendingUpdates(pending, downloaded ?? []);
+
             if (listError) {
                 this.showCheckError(listError);
                 return;
             }
             this.errorMessage = null;
-
-            let pending = data[1];
-            let downloaded = data[2];
-            
-            this.pendingUpdates = [];
-
-            // There is probably a more elegant way to do this in JS
-
-            if (pending != null) {
-                for (let i = 0; i < pending.length; i++) {
-                    let pendingUpdate = pending[i];
-
-                    let foundUpdate = false;
-                    for (let j = 0; j < downloaded.length; j++) {
-                        let downloadedUpdate = downloaded[j];
-                        if (downloadedUpdate.fileName == pendingUpdate.fileName) {
-                            foundUpdate = true;
-                        }
-
-                        if (downloadedUpdate.databaseBackupSuggested) {
-                            this.databaseBackupSuggested = true;
-                        }
-                    }
-                    if (!foundUpdate) {
-                        this.pendingUpdates.push(pendingUpdate);
-                    }
-
-                }
-            }
 
             this.downloadedUpdates = downloaded;
 
@@ -266,6 +251,16 @@ export class UpdateComponent implements AfterViewInit, OnDestroy {
 
         },
         error => this.showCheckError(error));
+    }
+
+    // Available updates not yet downloaded.
+    private setPendingUpdates(pending: UpdatePackage[], downloaded: UpdatePackage[]) {
+        const downloadedFileNames = new Set(downloaded.map(update => update.fileName));
+        this.pendingUpdates = (pending ?? []).filter(update => !downloadedFileNames.has(update.fileName));
+
+        if (downloaded.some(update => update.databaseBackupSuggested)) {
+            this.databaseBackupSuggested = true;
+        }
     }
 
     checkAvailableOffline() {
@@ -318,8 +313,43 @@ export class UpdateComponent implements AfterViewInit, OnDestroy {
         return false;
     }
 
-    download() {
-        this.downloadingUpdates = true
+    // Before downloading, warns if a backup from a previous update is still in a Backups folder,
+    // because applying the next (legacy file-copy) update overwrites it.
+    download(backupExistsDialog: any) {
+        if (this.downloadingUpdates) {
+            return false;
+        }
+
+        this.downloadingUpdates = true;
+        this._generateUpdateService.getBackups()
+            .subscribe(
+                result => {
+                    this.existingBackups = result?.backups ?? [];
+                    this.backupsOverwrittenOnUpdate = result?.overwrittenOnUpdate ?? false;
+                    if (this.existingBackups.length > 0 && backupExistsDialog) {
+                        this.downloadingUpdates = false;
+                        backupExistsDialog.modal = true;
+                        backupExistsDialog.show();
+                    } else {
+                        this.startDownload();
+                    }
+                },
+                // The backup check is only a warning, so it never blocks the download.
+                () => this.startDownload());
+
+        return false;
+    }
+
+    continueDownload(backupExistsDialog: any) {
+        if (backupExistsDialog) {
+            backupExistsDialog.hide();
+        }
+        this.downloadingUpdates = true;
+        this.startDownload();
+        return false;
+    }
+
+    private startDownload() {
         this._generateUpdateService.downloadUpdates()
             .subscribe(
             result => {
@@ -328,8 +358,6 @@ export class UpdateComponent implements AfterViewInit, OnDestroy {
                 this.downloadingUpdates = false
             },
             error => {this.errorMessage = <any>error; this.downloadingUpdates = false});
-
-        return false;
     }
 
     update(dlg: any) {

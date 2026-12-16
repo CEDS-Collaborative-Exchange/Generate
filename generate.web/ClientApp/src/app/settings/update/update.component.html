@@ -115,7 +115,7 @@
                 </div>
 
                 <div *ngIf="downloadedUpdates.length == 0" class="generate-app-update__actions">
-                    <a [hidden]="downloadingUpdates" href="#" (click)="download()">
+                    <a [hidden]="downloadingUpdates" href="#" (click)="download(backupExistsDialog)">
                         <input type="button" class="btnbtn mdl-button mdl-js-button mdl-button--raised mdl-js-ripple-effect mdl-button--accent" value="Download Next Update" />
                     </a>
                     <div [hidden]="!downloadingUpdates" class="mdl-spinner mdl-js-spinner is-active"></div>
@@ -189,6 +189,40 @@
 </div>
 
 
+
+<generate-app-dialog class="modal-content" #backupExistsDialog>
+    <div class="mdl-card mdl-shadow--16dp">
+        <div class="mdl-card__title">
+            <span class="mdl-card__title-text">
+                Backup Already Exists
+            </span>
+        </div>
+        <div class="mdl-card__supporting-text">
+            <p>
+                A backup from a previous update already exists in the Updates\Backups folder:
+            </p>
+            <ul>
+                <li *ngFor="let backup of existingBackups">
+                    {{backup.fileName}} ({{formatDateTime(backup.lastModified)}})
+                </li>
+            </ul>
+            <p *ngIf="backupsOverwrittenOnUpdate">
+                Applying the next update will overwrite this backup with a backup of the current site. If you want to keep it, copy it to another location before applying the update.
+            </p>
+            <p>
+                Press Continue to download the update.
+            </p>
+        </div>
+        <div class="mdl-card__actions mdl-card--border">
+            <button class="mdl-button mdl-js-button mdl-js-ripple-effect" data-upgraded=",MaterialButton,MaterialRipple" (click)="backupExistsDialog.hide()">
+                Cancel
+            </button>
+            <button class="mdl-button mdl-button--accent mdl-js-button mdl-js-ripple-effect" data-upgraded=",MaterialButton,MaterialRipple" (click)="continueDownload(backupExistsDialog)">
+                Continue
+            </button>
+        </div>
+    </div>
+</generate-app-dialog>
 
 <generate-app-dialog class="modal-content" #confirmUpdateDialog>
     <div class="mdl-card mdl-shadow--16dp">

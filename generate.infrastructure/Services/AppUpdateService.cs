@@ -34,6 +34,10 @@ namespace generate.infrastructure.Services
         private const string ClientConfigDirectory = @"wwwroot\assets\config";
         private static readonly string[] PreservedDirectories = { "config", "logs", "updates", ClientConfigDirectory };
 
+        // Legacy file-copy updates back up the site being replaced to {Updates}\Backups\{BackupName}.zip.
+        private const string BackupsDirectoryName = "Backups";
+        private const string BackupFileSuffix = "_backup.zip";
+
         public AppUpdateService(
             IFileSystem fileSystem,
             IAppRepository appRepository,
@@ -160,6 +164,17 @@ namespace generate.infrastructure.Services
         private static string OtherApp(string appFolderName) => appFolderName == UpdateStatusValues.WebApp ? UpdateStatusValues.BackgroundApp : UpdateStatusValues.WebApp;
         private static string BackupName(string targetAppFolderName) => "generate." + targetAppFolderName + "_backup";
 
+        /// <summary>
+        /// The update package zips directly in updatePath. Backups live in the Backups subfolder,
+        /// but a backup zip copied up next to the packages is skipped too, so it is never listed,
+        /// extracted or deleted as an update.
+        /// </summary>
+        private IEnumerable<string> GetUpdatePackageFiles(string updatePath)
+        {
+            return _fileSystem.Directory.GetFiles(updatePath, "*.zip", System.IO.SearchOption.TopDirectoryOnly)
+                .Where(file => !file.EndsWith(BackupFileSuffix, StringComparison.OrdinalIgnoreCase));
+        }
+
         private void SetPhase(string appFolderName, string phase)
         {
             _logger.LogInformation("Update - " + appFolderName + " - " + phase);
@@ -197,7 +212,7 @@ namespace generate.infrastructure.Services
         {
             List<UpdatePackageDto> availableUpdates = new List<UpdatePackageDto>();
             var updatePath = contentRootPath + "\\Updates";
-            foreach (var fileWithFullPath in _fileSystem.Directory.GetFiles(updatePath, "*.zip", System.IO.SearchOption.TopDirectoryOnly))
+            foreach (var fileWithFullPath in this.GetUpdatePackageFiles(updatePath))
             {
                 var fileName = _fileSystem.FileInfo.New(fileWithFullPath).Name;
 
@@ -254,7 +269,7 @@ namespace generate.infrastructure.Services
         {
             var updatePath = _fileSystem.Path.Combine(appPath, "Updates");
             List<UpdatePackageDto> availableUpdates = new List<UpdatePackageDto>();
-            foreach (var d in _fileSystem.Directory.GetFiles(updatePath, "*.zip", System.IO.SearchOption.TopDirectoryOnly))
+            foreach (var d in this.GetUpdatePackageFiles(updatePath))
             {
                 var fileName = _fileSystem.FileInfo.New(d).Name;
                 var filePath = _fileSystem.Path.Combine(updatePath, fileName);
@@ -323,7 +338,7 @@ namespace generate.infrastructure.Services
         {
             var updatePath = _fileSystem.Path.Combine(appPath, "Updates");
 
-            foreach (var d in _fileSystem.Directory.GetFiles(updatePath, "*.zip", System.IO.SearchOption.TopDirectoryOnly))
+            foreach (var d in this.GetUpdatePackageFiles(updatePath))
             {
                 // Delete zip file
                 var fileName = _fileSystem.FileInfo.New(d).Name;
@@ -343,6 +358,29 @@ namespace generate.infrastructure.Services
                 }
 
             }
+        }
+
+        public List<UpdateBackupDto> GetBackups(string appPath)
+        {
+            var backupPath = _fileSystem.Path.Combine(appPath, "Updates", BackupsDirectoryName);
+            var backups = new List<UpdateBackupDto>();
+
+            if (!_fileSystem.Directory.Exists(backupPath))
+            {
+                return backups;
+            }
+
+            foreach (var backupFile in _fileSystem.Directory.GetFiles(backupPath, "*.zip", System.IO.SearchOption.TopDirectoryOnly))
+            {
+                var fileInfo = _fileSystem.FileInfo.New(backupFile);
+                backups.Add(new UpdateBackupDto()
+                {
+                    FileName = fileInfo.Name,
+                    LastModified = fileInfo.LastWriteTime
+                });
+            }
+
+            return backups.OrderBy(x => x.FileName).ToList();
         }
 
         public bool IsValidUpdatePackageDto(string updatePath, string packagePath, string packageFileName)
@@ -693,7 +731,7 @@ namespace generate.infrastructure.Services
 
             string backupName = BackupName(targetAppFolderName);
 
-            string backupPath = _fileSystem.Path.Combine(updatePath, "Backups");
+            string backupPath = _fileSystem.Path.Combine(updatePath, BackupsDirectoryName);
             string backupDirectory = _fileSystem.Path.Combine(backupPath, backupName);
             FileUtilities.DirectoryCopy(_fileSystem, pathToBackup, backupDirectory, true, updatePath);
             string backupZipFile = _fileSystem.Path.Combine(backupPath, backupName + ".zip");
@@ -712,7 +750,7 @@ namespace generate.infrastructure.Services
 
             string backupName = BackupName(targetAppFolderName);
 
-            string backupPath = _fileSystem.Path.Combine(updatePath, "Backups");
+            string backupPath = _fileSystem.Path.Combine(updatePath, BackupsDirectoryName);
             string backupDirectory = _fileSystem.Path.Combine(backupPath, backupName);
             string backupZipFile = _fileSystem.Path.Combine(backupPath, backupName + ".zip");
 
@@ -755,7 +793,7 @@ namespace generate.infrastructure.Services
             // Get Update packages
 
             List<string> packagesAvailable = new List<string>();
-            foreach (var packageFileName in _fileSystem.Directory.GetFiles(updatePath, "*.zip", System.IO.SearchOption.TopDirectoryOnly))
+            foreach (var packageFileName in this.GetUpdatePackageFiles(updatePath))
             {
                 // Extract Update
                 var packageFileNameWithPath = _fileSystem.Path.Combine(updatePath, packageFileName);

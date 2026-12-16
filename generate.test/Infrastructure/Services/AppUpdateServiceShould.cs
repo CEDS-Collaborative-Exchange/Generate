@@ -952,6 +952,75 @@ namespace generate.test.Infrastructure.Services
 
         }
 
+        [Fact]
+        public void GetDownloadedUpdates_IgnoresBackups()
+        {
+
+            // Arrange
+            var fileSystem = SetupFileSystem_SingleValidUpdate();
+            fileSystem.AddFile(@"c:\generate.web\Updates\Backups\generate.background_backup.zip", new MockFileData("backup"));
+            fileSystem.AddFile(@"c:\generate.web\Updates\generate.web_backup.zip", new MockFileData("backup"));
+            fileSystem.AddFile(@"c:\generate.web\Updates\generate.web_backup.json", new MockFileData("{}"));
+            var logger = Mock.Of<ILogger<AppUpdateService>>();
+            var appRepository = Mock.Of<IAppRepository>();
+            var appSettings = Mock.Of<IOptions<AppSettings>>();
+            var zipFileHelper = Mock.Of<IZipFileHelper>();
+
+            var service = new AppUpdateService(fileSystem, appRepository, logger, appSettings, zipFileHelper, Mock.Of<IAppDeploymentHelper>());
+
+            // Act
+            var results = service.GetDownloadedUpdates(@"c:\generate.web\");
+
+            // Assert
+            var result = Assert.Single(results);
+            Assert.Equal("generate_3.0.zip", result.FileName);
+
+        }
+
+        [Fact]
+        public void GetBackups()
+        {
+
+            // Arrange
+            var fileSystem = SetupFileSystem_SingleValidUpdate();
+            fileSystem.AddFile(@"c:\generate.web\Updates\Backups\generate.background_backup.zip", new MockFileData("backup"));
+            var logger = Mock.Of<ILogger<AppUpdateService>>();
+            var appRepository = Mock.Of<IAppRepository>();
+            var appSettings = Mock.Of<IOptions<AppSettings>>();
+            var zipFileHelper = Mock.Of<IZipFileHelper>();
+
+            var service = new AppUpdateService(fileSystem, appRepository, logger, appSettings, zipFileHelper, Mock.Of<IAppDeploymentHelper>());
+
+            // Act
+            var results = service.GetBackups(@"c:\generate.web\");
+
+            // Assert
+            var backup = Assert.Single(results);
+            Assert.Equal("generate.background_backup.zip", backup.FileName);
+
+        }
+
+        [Fact]
+        public void GetBackups_NoBackupsFolder()
+        {
+
+            // Arrange
+            var fileSystem = SetupFileSystem_SingleValidUpdate();
+            var logger = Mock.Of<ILogger<AppUpdateService>>();
+            var appRepository = Mock.Of<IAppRepository>();
+            var appSettings = Mock.Of<IOptions<AppSettings>>();
+            var zipFileHelper = Mock.Of<IZipFileHelper>();
+
+            var service = new AppUpdateService(fileSystem, appRepository, logger, appSettings, zipFileHelper, Mock.Of<IAppDeploymentHelper>());
+
+            // Act
+            var results = service.GetBackups(@"c:\generate.web\");
+
+            // Assert
+            Assert.Empty(results);
+
+        }
+
 
         [Fact]
         public void ClearUpdates()

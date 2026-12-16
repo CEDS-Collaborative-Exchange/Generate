@@ -24,6 +24,12 @@ namespace generate.core.Interfaces.Services
         void DownloadUpdates(string appPath);
         void ClearUpdates(string appPath);
 
+        /// <summary>
+        /// Lists the site backups in {appPath}\Updates\Backups (empty if the folder doesn't exist).
+        /// They never count as update packages; the next legacy update replaces them.
+        /// </summary>
+        List<UpdateBackupDto> GetBackups(string appPath);
+
         bool IsValidUpdatePackageDto(string updatePath, string packagePath, string packageFileName);
         bool IsValidPrerequisite(string UpdatePackageDtoJsonFile);
 

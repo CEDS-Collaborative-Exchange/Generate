@@ -164,6 +164,36 @@ namespace generate.web.Controllers.Api.App
             }
         }
 
+        /// <summary>
+        /// Site backups left by a previous update on the web and background servers, so the
+        /// settings page can warn before a download. Only advisory: if background can't be
+        /// reached, web's own backups are still returned rather than failing the check.
+        /// </summary>
+        [HttpGet("backups")]
+        public ActionResult<UpdateBackupsDto> Backups()
+        {
+            List<UpdateBackupDto> backups = _appUpdateService.GetBackups(_hostingEnvironment.ContentRootPath);
+
+            try
+            {
+                var response = CallBackground("backups", Method.Get, "Backups");
+                if (response.IsSuccessful)
+                {
+                    backups.AddRange(JsonConvert.DeserializeObject<List<UpdateBackupDto>>(response.Content) ?? new List<UpdateBackupDto>());
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Backups - Unable to read backups on the background server");
+            }
+
+            return new UpdateBackupsDto()
+            {
+                Backups = backups,
+                OverwrittenOnUpdate = !_appSettings.Value.EnableAzureDeployment
+            };
+        }
+
         [HttpPost("download")]
         public IActionResult DownloadUpdates()
         {
