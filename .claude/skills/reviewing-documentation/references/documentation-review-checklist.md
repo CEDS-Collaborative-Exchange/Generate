@@ -18,8 +18,8 @@ Use this checklist to guide a repository review, then spend most of the time on 
 - `generate.core/Dtos/{App,ODS,RDS}/` and `generate.core/ViewModels/`
 - `generate.core/Models/{App,IDS,RDS,Staging}/`
 - `generate.infrastructure/{Contexts,Repositories,Services,Helpers}/` (where core interfaces are actually implemented)
-- `generate.database/StoredProcedures/`, `generate.database/Functions/`, `generate.database/Tables/`, `generate.database/TableTypes/`, `generate.database/Views/`
-- `generate.database/VersionUpdates/<version>/` (release-specific migration and metadata scripts)
+- `generate.web/DatabaseScripts/StoredProcedures/`, `generate.web/DatabaseScripts/Functions/`, `generate.web/DatabaseScripts/Tables/`, `generate.web/DatabaseScripts/TableTypes/`, `generate.web/DatabaseScripts/Views/`
+- `generate.web/DatabaseScripts/VersionUpdates/<version>/` (release-specific migration and metadata scripts)
 - `generate.web/ClientApp/src/app/core` equivalents: `services/`, `shared/`
 - Feature modules under `generate.web/ClientApp/src/app`: `about/`, `home/`, `reports/edfacts/`, `reports/library/`, `reports/sppapr/`, `reports/summary/`, `settings/datastore/`, `settings/metadata/`, `settings/toggle/`, `settings/update/`, `resources/`
 

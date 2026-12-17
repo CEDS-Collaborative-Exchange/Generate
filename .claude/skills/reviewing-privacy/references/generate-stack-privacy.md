@@ -21,8 +21,8 @@ Use this reference to adapt a privacy and confidential-information review to the
 
 ## Data, Config, And Artifact Starting Points
 
-- `generate.database/Scripts/`, `StoredProcedures/`, `Tables/`, `Views/`, `Functions/`, and `VersionUpdates/<version>/`: schema, stored procedure, and migration definitions that move student/staff data between layers.
-- `generate.database/TestCases/`: SQL test-case scripts (e.g., `App.DimK12Students_TestCase.StoredProcedure.sql`) that assert on real-shaped student fields such as `FirstName` and `BirthDate` — check whether the values are synthetic.
+- `generate.web/DatabaseScripts/Scripts/`, `StoredProcedures/`, `Tables/`, `Views/`, `Functions/`, and `VersionUpdates/<version>/`: schema, stored procedure, and migration definitions that move student/staff data between layers.
+- `generate.web/DatabaseScripts/TestCases/`: SQL test-case scripts (e.g., `App.DimK12Students_TestCase.StoredProcedure.sql`) that assert on real-shaped student fields such as `FirstName` and `BirthDate` — check whether the values are synthetic.
 - `generate.web/DatabaseScripts/` and `DatabaseFiles/`: database restore and setup scripts.
 - `generate.filestorage/Metadata/`: file-storage metadata used by EDFacts file-submission layout/metadata calls.
 - `generate.background/` and `generate.update/` and `generate.console/`: background job controllers, packaged application updates, and console utilities, each with their own `appsettings*.json`.
@@ -35,7 +35,7 @@ Use this reference to adapt a privacy and confidential-information review to the
 - Student and staff dimension/fact models: `generate.core/Models/RDS/DimK12Student.cs` (`StateStudentIdentifier`, `FirstName`, `MiddleName`, `LastName`, `BirthDate`, sex/race), `DimK12Staff.cs` (`StaffMemberIdentifierState`, name, `BirthDate`, `TelephoneNumber`, `ElectronicMailAddress`), and disability/program models under `generate.core/Models/Staging/` (`Disability.cs`, `ProgramParticipationSpecialEducation.cs`, `IdeaDisabilityType.cs`).
 - Auth and identity: embedded admin/reviewer accounts with credentials sourced from `appsettings.json`, Active Directory group-based roles, and Azure AD tenant/client configuration — confirm which scheme actually guards a given surface in the running app rather than assuming JWT-everywhere or cookie-everywhere.
 - Reports and exports: `GenerateReportService.cs`, `SppAprReportService.cs`, `StateDefinedReportService.cs`, and the report DTOs under `generate.core/Dtos/RDS` and `Dtos/ODS` that shape what leaves the system as a report or download.
-- SQL and data scripts: `generate.database/TestCases/` and `VersionUpdates/` that may carry real-looking student/staff identifiers, names, or birthdates in fixture data.
+- SQL and data scripts: `generate.web/DatabaseScripts/TestCases/` and `VersionUpdates/` that may carry real-looking student/staff identifiers, names, or birthdates in fixture data.
 - Error handling and logging: Serilog configuration in `generate.web/Program.cs`, and any service that logs raw exception messages, file paths, or record identifiers via `_logger.LogError`/`LogInformation`.
 - Internal infrastructure: local filesystem paths and AWS/API endpoint URLs hardcoded in `appsettings.json` (`WebAppPath`, `fsMetaFileLoc`, `fsWSURL`), Active Directory container/group names, and Azure AD tenant/client identifiers.
 

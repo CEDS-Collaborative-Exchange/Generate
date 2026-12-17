@@ -19,7 +19,7 @@ Use this checklist to guide a repository review, then spend most of the time on 
 - `generate.infrastructure/Services/`
 - `generate.core/Interfaces/Services/`
 - `generate.core/Models/{App,IDS,RDS,Staging}/`
-- `generate.database/VersionUpdates/`
+- `generate.web/DatabaseScripts/VersionUpdates/`
 - `generate.web/ClientApp/src/app/services/`
 - `generate.web/ClientApp/src/app/shared/`
 - Large feature areas in `reports/edfacts`, `reports/sppapr`, `reports/library`, `reports/summary`, `settings/datastore`, `settings/metadata`, `settings/toggle`, and `settings/update`

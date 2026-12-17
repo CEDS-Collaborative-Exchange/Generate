@@ -14,8 +14,8 @@ Use this reference to adapt a security review to the Generate repository structu
 
 - `generate.infrastructure/Repositories/RepositoryBase.cs` and `AppRepository.cs`, `RDS/*Repository.cs`: EF Core LINQ access plus parameterized raw SQL via `FromSqlRaw`/`ExecuteSqlRaw` using `{0}`-style placeholders — confirm any call site actually uses the placeholder form rather than string interpolation or concatenation.
 - `generate.infrastructure/Contexts/`: `AppDbContext`, `IDSDbContext`, `RDSDbContext`, `StagingDbContext` — connection-string sourcing and context-level configuration.
-- `generate.database/StoredProcedures/Create/`, `Functions/Create/`, `Views/Create/`, `Tables/Create/`, `TableTypes/Create/`: the raw T-SQL data-access layer. Several report-generation stored procedures (e.g. `RDS.Get_ReportData.StoredProcedure.sql`) build dynamic SQL by concatenating column/field names into `@sql`-style variables before execution — trace whether those values can be influenced by user-editable report/report-topic/toggle-question configuration.
-- `generate.database/VersionUpdates/<version>/`: schema and stored-procedure changes that can introduce authorization, injection, or data-exposure regressions between versions.
+- `generate.web/DatabaseScripts/StoredProcedures/Create/`, `Functions/Create/`, `Views/Create/`, `Tables/Create/`, `TableTypes/Create/`: the raw T-SQL data-access layer. Several report-generation stored procedures (e.g. `RDS.Get_ReportData.StoredProcedure.sql`) build dynamic SQL by concatenating column/field names into `@sql`-style variables before execution — trace whether those values can be influenced by user-editable report/report-topic/toggle-question configuration.
+- `generate.web/DatabaseScripts/VersionUpdates/<version>/`: schema and stored-procedure changes that can introduce authorization, injection, or data-exposure regressions between versions.
 
 ## Frontend Starting Points
 

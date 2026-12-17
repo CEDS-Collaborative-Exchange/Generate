@@ -14,7 +14,7 @@ Use this reference to adapt a maintainability review to the Generate repository 
 - `generate.core/Interfaces/Repositories/App/IAppRepository.cs` and its implementation `generate.infrastructure/Repositories/App/AppRepository.cs` (500 lines): a generic EF Core repository (`Create<T>`, `Find<T>`, `GetAll<T>`, `Count<T>`, etc.) that has also accreted roughly 15 unrelated "Extended Methods" — data migration orchestration, report locking, view-definition updates, metadata migration. This is this repo's closest analog to a shared "god" data-access class.
 - `generate.core/Interfaces/Repositories/RDS/*.cs` and `generate.infrastructure/Repositories/RDS/`: fact/dimension repositories backing the reporting star schema.
 - `generate.core/Interfaces/Repositories/{ODS,Staging}` and matching `generate.infrastructure/Repositories/{IDS,Staging}`: repositories over ingested education-data-standard entities and migration staging tables.
-- `generate.database/VersionUpdates/<version>/`: versioned schema/data migration scripts. `generate.database/{Tables,Views,StoredProcedures,Functions,TableTypes}/{Create,Drop}`: canonical raw-SQL object definitions that can drift from the EF Core model shapes in `generate.core/Models/` when one is updated without the other.
+- `generate.web/DatabaseScripts/VersionUpdates/<version>/`: versioned schema/data migration scripts. `generate.web/DatabaseScripts/{Tables,Views,StoredProcedures,Functions,TableTypes}/{Create,Drop}`: canonical raw-SQL object definitions that can drift from the EF Core model shapes in `generate.core/Models/` when one is updated without the other.
 
 ## Frontend Starting Points
 
@@ -31,7 +31,7 @@ Use this reference to adapt a maintainability review to the Generate repository 
 - Controllers that reach directly into `IAppRepository`/`IRDSRepository` for query logic instead of going through their matching `I*Service`, scattering the same LINQ predicate across multiple controller actions (see `GenerateReportController.GetOptions`/`GetCatSetNameByCode`/`GetCats`, which query `IAppRepository` inline rather than through `IGenerateReportService`).
 - Angular API wrapper services that duplicate URL-building and RxJS pipe boilerplate per method instead of extracting a shared helper.
 - Parallel App vs. ODS vs. RDS controllers, services, and repositories that implement similar CRUD or lookup patterns with inconsistent naming or structure.
-- SQL definitions under `generate.database/` drifting from the EF Core model shapes in `generate.core/Models/` when one is updated without the other.
+- SQL definitions under `generate.web/DatabaseScripts/` drifting from the EF Core model shapes in `generate.core/Models/` when one is updated without the other.
 
 ## Practical Review Heuristics
 
