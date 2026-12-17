@@ -14,7 +14,7 @@ Use this checklist to guide a repository review, then spend most of the time on 
 - `generate.web/Security/` (`ApplicationUser`, `ApplicationUserManager`, `ApplicationUserStore`, `ApplicationRoleStore`, `ApplicationClaimsPrincipleFactory`, `SignInManager`, `EmbeddedUserManager`, `EmbeddedUserStore`)
 - `generate.web/Controllers/Api/` (including `Api/App/` and `Api/ODS/`) and `Controllers/Web/`
 - `generate.infrastructure/Repositories/` and `generate.infrastructure/Contexts/` (`AppDbContext`, `IDSDbContext`, `RDSDbContext`, `StagingDbContext`)
-- `generate.database/StoredProcedures/Create/`, `Functions/Create/`, `Views/Create/`, `Tables/Create/`
+- `generate.web/DatabaseScripts/StoredProcedures/Create/`, `Functions/Create/`, `Views/Create/`, `Tables/Create/`
 - `generate.background/` (Hangfire jobs), `generate.update/`, `generate.console/`
 - `generate.web/ClientApp/src/app/shared/guards/` and `ClientApp/src/app/services/app/`
 - Report/export, data-migration, and admin-facing modules that front sensitive API actions (`FileSubmissionController`, `DataMigrationController`, `AppUpdateController`, `GenerateReportController`)

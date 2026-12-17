@@ -115,7 +115,7 @@ Persistent pre-existing findings are not regressions. Newly discovered unrelated
 When addressing findings:
 
 - Keep edits scoped to the files and behavior required by the consolidated finding.
-- Follow existing Angular, ASP.NET Core, EF Core/data-access, `generate.database` SQL script, and documentation patterns already present in the repository.
+- Follow existing Angular, ASP.NET Core, EF Core/data-access, `generate.web/DatabaseScripts` SQL script, and documentation patterns already present in the repository.
 - Add or update tests when the change affects behavior, validation, security/privacy boundaries, data handling, accessibility behavior, or shared utilities.
 - Re-run the most relevant verification after fixes, including the required lint/format gates for touched areas.
 - Do not claim convergence until a post-fix review pass has run.

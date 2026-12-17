@@ -20,7 +20,7 @@ Use this checklist to guide a repository review, then spend most of the time on 
 - `generate.infrastructure/Repositories/`
 - `generate.core/Models/RDS/`, `Models/IDS/`, `Models/Staging/`
 - `generate.core/Dtos/App/`, `Dtos/RDS/`, `Dtos/ODS/`
-- `generate.database/Scripts/`, `StoredProcedures/`, `TestCases/`, `VersionUpdates/`
+- `generate.web/DatabaseScripts/Scripts/`, `StoredProcedures/`, `TestCases/`, `VersionUpdates/`
 - `generate.background/` (Controllers and its own `appsettings*.json`)
 - `generate.filestorage/Metadata/`
 - `generate.update/` and `generate.console/`

@@ -1,4 +1,0 @@
-IF EXISTS(SELECT 1 FROM INFORMATION_SCHEMA.ROUTINES WHERE ROUTINE_SCHEMA = 'Staging' AND ROUTINE_NAME = 'Staging-to-FactK12ProgramParticipations') 
-BEGIN
-	DROP PROCEDURE [Staging].[Staging-to-FactK12ProgramParticipations]
-END

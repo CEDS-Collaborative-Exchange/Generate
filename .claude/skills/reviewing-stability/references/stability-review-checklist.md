@@ -19,7 +19,7 @@ Use this checklist to guide a repository review, then spend most of the time on 
 - `generate.infrastructure/Services/` and `generate.infrastructure/Repositories/`
 - `generate.infrastructure/Helpers/HangfireHelper.cs`
 - `generate.core/Interfaces/{Services,Repositories,Helpers}/` and `generate.core/Models/{App,IDS,RDS,Staging}/`
-- `generate.database/VersionUpdates/<version>/`
+- `generate.web/DatabaseScripts/VersionUpdates/<version>/`
 - `generate.overnighttest/Worker.cs`
 - `generate.web/ClientApp/src/app/shared/` (guards, interceptors, upload)
 - Feature areas under `generate.web/ClientApp/src/app/settings/datastore/`, `reports/{edfacts,library,sppapr,summary}/`, `resources/`, and `about/`
@@ -57,7 +57,7 @@ Use this checklist to guide a repository review, then spend most of the time on 
 
 ## Schema Migration Safety
 
-- Are `generate.database/VersionUpdates/<version>/` scripts ordered so Create/Drop, Jobs, and Metadata changes are applied consistently if one step fails partway through?
+- Are `generate.web/DatabaseScripts/VersionUpdates/<version>/` scripts ordered so Create/Drop, Jobs, and Metadata changes are applied consistently if one step fails partway through?
 - Are version-update scripts idempotent or safely re-runnable if a prior run partially completed?
 - Does the app version recorded after an update accurately reflect what schema state was actually applied?
 

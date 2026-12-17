@@ -22,7 +22,7 @@ Generate is CIID's open-source EDFacts / IDEA special-education reporting tool f
 
 - `generate.web/`: ASP.NET Core web host — `Controllers/Api` (REST endpoints, split into `App`, `ODS` sub-areas plus root-level controllers), `Controllers/Web` (MVC views), `ClientApp` (Angular 20.3.x SPA), `DatabaseScripts`/`DatabaseFiles`, `Security`, `Helpers`, `Utilities`, `Updates`, and `Config` (environment-specific `appsettings.*.json`).
 - `generate.core/`: shared domain layer — `Dtos/{App,ODS,RDS}`, `Models/{App,IDS,RDS,Staging}`, `Interfaces/{Helpers,Repositories,Services}`, `ViewModels`, `Examples`.
-- `generate.database/`: raw SQL — `Functions`, `StoredProcedures/{Create,Drop}`, `Tables/{Create,Drop}`, `TableTypes/{Create,Drop}`, `Views/{Create,Drop}`, `Indexes`, `Jobs`, `Scripts` (ad hoc/one-off scripts), and `VersionUpdates/<version>/` (versioned release migrations, e.g. `5.3/`, `11.0/`, `11.2/`, mirroring the same Functions/StoredProcedures/Tables/Views/Indexes/Metadata sub-structure).
+- `generate.web/DatabaseScripts/`: raw SQL — `Functions`, `StoredProcedures/{Create,Drop}`, `Tables/{Create,Drop}`, `TableTypes/{Create,Drop}`, `Views/{Create,Drop}`, `Indexes`, `Jobs`, `Scripts` (ad hoc/one-off scripts), and `VersionUpdates/<version>/` (versioned release migrations, e.g. `5.3/`, `11.0/`, `11.2/`, mirroring the same Functions/StoredProcedures/Tables/Views/Indexes/Metadata sub-structure).
 - `generate.infrastructure/`, `generate.filestorage/`, `generate.background/`, `generate.console/`, `generate.shared/`, `generate.update/`, `generate.overnighttest/`: supporting projects.
 - `generate.test/`: xUnit 2.9.3 + Moq 4.20 + Selenium (UI tests) + EFCore InMemory/Sqlite (data tests) + altcover, mirroring prod structure under `Background/`, `Console/`, `Core/`, `Infrastructure/`, `Shared/`, `TestData/`, `Update/`, `UserInterface/`, `Web/`.
 
@@ -36,7 +36,7 @@ Common related-file graph:
 
 - Angular page changes usually involve `.component.ts`, `.component.html`, `.component.scss`, a feature-local or `shared` service (`generate.web/ClientApp/src/app/services/**`), matching models under `generate.web/ClientApp/src/app/models/**`, and shared components under `generate.web/ClientApp/src/app/shared`.
 - ASP.NET endpoint changes usually involve a controller (`generate.web/Controllers/Api/**`), a service interface + implementation (`generate.core/Interfaces/Services`), a DTO and/or Model (`generate.core/Dtos/**`, `generate.core/Models/**`), and a matching `<X>ControllerShould.cs` test under `generate.test/Web/Tests/Controllers/Api/**`.
-- SQL/data changes usually involve raw SQL under `generate.database/Scripts/` (one-off) or `generate.database/VersionUpdates/<version>/` (versioned release migrations), plus `generate.core`/`generate.database` object definitions they replace. Schema or data migration work is high-risk; plan it explicitly before editing.
+- SQL/data changes usually involve raw SQL under `generate.web/DatabaseScripts/Scripts/` (one-off) or `generate.web/DatabaseScripts/VersionUpdates/<version>/` (versioned release migrations), plus `generate.core`/`generate.web/DatabaseScripts` object definitions they replace. Schema or data migration work is high-risk; plan it explicitly before editing.
 
 ---
 
@@ -307,10 +307,10 @@ Follow the repository's existing Generate conventions:
 
 #### Database Changes for GitHub Issues
 
-**SQL script filename convention:** This repo already has a real precedent for issue-referenced SQL scripts — `generate.database/Scripts/CIID-6030 INS Script.sql` — which uses the `CIID-XXXX` reference (not the bare GitHub issue number) as a filename prefix, space-separated from a short description, not `snake_case`. Follow that established convention:
+**SQL script filename convention:** This repo already has a real precedent for issue-referenced SQL scripts — `generate.web/DatabaseScripts/Scripts/CIID-6030 INS Script.sql` — which uses the `CIID-XXXX` reference (not the bare GitHub issue number) as a filename prefix, space-separated from a short description, not `snake_case`. Follow that established convention:
 
 - Prefix new issue-specific SQL scripts with the `CIID-XXXX` reference for this issue when one is known (ask the user for it if only a GitHub issue number was given and a `CIID-XXXX` reference is expected by team convention); fall back to `GH-<issue-number>` only if no `CIID-XXXX` reference exists for the work.
-- Follow the existing filename style used in the target folder — `generate.database/Scripts/` uses `Title Case With Spaces.sql`; `generate.database/VersionUpdates/<version>/` subfolders use `Schema.ObjectName.ObjectType.sql` (e.g. `RDS.Get_CountSQL.UserDefinedFunction.sql`) for canonical object definitions rather than one-off issue scripts. Place a new one-off issue script under `generate.database/Scripts/`; place a versioned schema/object change under the current `generate.database/VersionUpdates/<version>/` folder using its existing sub-structure (`Functions/Create`, `StoredProcedures/Create`, `Tables/Create`, `Views/Create`, `Indexes`, `Metadata`, etc.).
+- Follow the existing filename style used in the target folder — `generate.web/DatabaseScripts/Scripts/` uses `Title Case With Spaces.sql`; `generate.web/DatabaseScripts/VersionUpdates/<version>/` subfolders use `Schema.ObjectName.ObjectType.sql` (e.g. `RDS.Get_CountSQL.UserDefinedFunction.sql`) for canonical object definitions rather than one-off issue scripts. Place a new one-off issue script under `generate.web/DatabaseScripts/Scripts/`; place a versioned schema/object change under the current `generate.web/DatabaseScripts/VersionUpdates/<version>/` folder using its existing sub-structure (`Functions/Create`, `StoredProcedures/Create`, `Tables/Create`, `Views/Create`, `Indexes`, `Metadata`, etc.).
 - Do not rename existing SQL scripts solely to adopt this convention unless the issue explicitly requires those renames.
 - If one issue needs multiple SQL scripts, use the same reference prefix with a distinct descriptive suffix for each file.
 
@@ -767,7 +767,7 @@ For issues that span many files or require significant architectural changes:
 | 4 | Estimate effort + label all in-progress | Estimate stays local (no GitHub time-tracking field); `gh issue edit <number> --add-label "in-progress"` — **in parallel**, only if the label exists/should exist |
 | 5 | Implement all issues + build | `npm run build` in `generate.web/ClientApp` (frontend); `dotnet build generate.sln` (backend) |
 | 5b | Add regression tests for bugs | Add test to existing spec/test file targeting the defect's edge case (skip if not appropriate) |
-| 5c | Create required DB scripts | Name new issue SQL scripts with the `CIID-XXXX` reference following the real precedent in `generate.database/Scripts/CIID-6030 INS Script.sql`; place versioned schema changes under `generate.database/VersionUpdates/<version>/`. Do not claim to apply/verify against a shared test database — no such mechanism is confirmed in this repo |
+| 5c | Create required DB scripts | Name new issue SQL scripts with the `CIID-XXXX` reference following the real precedent in `generate.web/DatabaseScripts/Scripts/CIID-6030 INS Script.sql`; place versioned schema changes under `generate.web/DatabaseScripts/VersionUpdates/<version>/`. Do not claim to apply/verify against a shared test database — no such mechanism is confirmed in this repo |
 | 6 | Run relevant unit tests | `npm test` from `generate.web/ClientApp` (frontend) and/or `dotnet test generate.test/generate.test.csproj` (backend) — including new regression tests — fix failures before committing |
 | 7 | Code review via `reviewing-code` | Invoke the `reviewing-code` skill on changed files — re-verify build and tests after fixes |
 | 8 | Commit | One commit per issue (independent) or one combined commit (related), formatted `CIID-XXXX : <description> (#issue)` |
@@ -782,7 +782,7 @@ For issues that span many files or require significant architectural changes:
 - Work on the currently checked-out branch — do not create a new branch
 - Fetch issues in parallel whenever possible
 - The milestone gate is soft/unconfirmed for this repo — verify actual milestone usage before treating it as a hard blocker
-- Name new issue-referenced SQL scripts using the `CIID-XXXX` reference, following the real precedent `generate.database/Scripts/CIID-6030 INS Script.sql`
+- Name new issue-referenced SQL scripts using the `CIID-XXXX` reference, following the real precedent `generate.web/DatabaseScripts/Scripts/CIID-6030 INS Script.sql`
 - Build must pass before committing
 - Relevant unit tests must pass before committing — run frontend tests (`npm test` in `generate.web/ClientApp`) if Angular files changed, backend tests (`dotnet test generate.test/generate.test.csproj`) if .NET files changed
 - Do not claim a shared/VPN-gated test database update was verified unless such a mechanism is confirmed and was actually used — this repo has no confirmed equivalent to that infrastructure

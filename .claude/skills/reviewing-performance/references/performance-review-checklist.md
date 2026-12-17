@@ -15,7 +15,7 @@ Use this checklist to guide a repository review, then spend most of the time on 
 - `generate.web/Controllers/Api/` and `generate.web/Controllers/Web/`
 - `generate.background/Controllers/`
 - `generate.infrastructure/Repositories/` and `generate.infrastructure/Repositories/RepositoryBase.cs`
-- `generate.database/StoredProcedures/Create/`, `Functions/`, `Views/Create/`
+- `generate.web/DatabaseScripts/StoredProcedures/Create/`, `Functions/`, `Views/Create/`
 - `generate.web/ClientApp/src/app/app-routing.module.ts`
 - `generate.web/ClientApp/src/app/services/`, `shared/interceptors/`, and data-heavy feature modules under `reports/`
 
@@ -39,7 +39,7 @@ Use this checklist to guide a repository review, then spend most of the time on 
 
 ## Stored Procedures And Dynamic SQL
 
-- Dynamic SQL built with `CURSOR` + `sp_executesql` that executes one statement per report, category set, or organization level instead of a single set-based statement (a widespread pattern under `generate.database/StoredProcedures/Create`)
+- Dynamic SQL built with `CURSOR` + `sp_executesql` that executes one statement per report, category set, or organization level instead of a single set-based statement (a widespread pattern under `generate.web/DatabaseScripts/StoredProcedures/Create`)
 - String-concatenated SQL built from table/column names or filter values without parameterization
 - Procedures that repeat the same expensive join or aggregation once per cursor iteration rather than computing it once
 - Row-by-row `SqlDataReader` mapping in repository code (see `FactStudentCountRepository.Get_MembershipReportData`) instead of set-based `FromSqlRaw`/EF mapping, especially with large or unbounded `numberOfRecords` parameters
