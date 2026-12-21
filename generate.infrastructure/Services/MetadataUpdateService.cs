@@ -1,313 +1,72 @@
-﻿using generate.core.Config;
-using generate.core.Dtos.App;
-using generate.core.Interfaces.Helpers;
+﻿using generate.core.Dtos.App;
 using generate.core.Interfaces.Repositories.App;
 using generate.core.Interfaces.Services;
 using generate.core.Models.App;
-using generate.core.Models.IDS;
 using generate.infrastructure.Contexts;
-using generate.infrastructure.Repositories.App;
-using generate.shared.Utilities;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Conventions;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
-using Microsoft.VisualBasic.FileIO;
-using Newtonsoft.Json;
-using RestSharp;
 using System;
-using System.Collections;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations.Schema;
-using System.Drawing;
 using System.IO;
-using System.IO.Abstractions;
 using System.Linq;
-using System.Linq.Expressions;
-using System.Security.Cryptography;
 using System.Threading;
-using System.Text;
 using System.Threading.Tasks;
-using System.Xml.Linq;
-using static Azure.Core.HttpHeader;
-using static System.Net.Mime.MediaTypeNames;
-using static System.Reflection.Metadata.BlobBuilder;
 
 namespace generate.infrastructure.Services
 {
+    /// <summary>
+    /// Loads the EDFacts file specification metadata (category sets, categories, options and file
+    /// layouts) for the ESS and Charter data sets into the App tables.
+    /// </summary>
     public class MetadataUpdateService : IFSMetadataUpdateService
     {
+        private const string CollectionAbbrv = "EDFACTS";
+        private const string EssDataSet = "ESS";
+        private const string CharterDataSet = "CHRTR";
+
+        private const string configurationCategory = "Metadata";
+        private const string essKey = "ESSMetadata";
+        private const string chrKey = "CHRTRMetadata";
+        private const string splitKey = "||";
+        private const string LastRunLogKey = "MetaLastRunLog";
+        private const string StatusKey = "metaStatus";
+        private const string StatusOk = "OK";
+        private const string StatusFailed = "FAILED";
+        private const string StatusProcessing = "PROCESSING";
+        private const string MigrationStatusProcessing = "Processing";
+        private const string ReportWarehouseMigration = "Report Warehouse";
+
         private readonly AppDbContext _appDbContext;
         private readonly IAppRepository _appRepository;
-        private readonly ILogger<AppUpdateService> _logger;
+        private readonly IMetadataSource _metadataSource;
+        private readonly ILogger<MetadataUpdateService> _logger;
 
-        bool _useWSforFSMetaUpd = true;
-        string _fsMetaFileLoc;
-        string _fsWSURL;
-        string _fsApiKey;
-        string _fsMetaESSDetailFileName;
-        string _fsMetaCHRDetailFileName;
-        string _fsMetaESSLayoutFileName;
-        string _fsMetaCHRLayoutFileName;
+        // Categories created during this run (name, abbreviation), reported in the status message.
+        private readonly Dictionary<string, string> newCatInfo = new Dictionary<string, string>();
 
-        string detailSubdir = "DataSetYearVersionDetailsByAllAbbrvExt";
-        string layoutSubdir = "DataSetYearVersionFSLayoutDetailsByAllAbbrvExt";
-        string configurationCategory = "Metadata";
-        string essKey = "ESSMetadata";
-        string chrKey = "CHRTRMetadata";
-        string splitKey = "||";
-        string dataMigrationStatusName = "Processing";
-        string dataMigrationTypeName = "Report Warehouse";
-
-        string FSMetalogKey = "MetaLastRunLog";
-        string FSMetasStaKey = "metaStatus";
-        string FSMetastausok = "OK";
-        string FSMetastausFail = "FAILED";
-        string FSMetastausProcessing = "PROCESSING";
-        const string pub = "Published";
-        const string strRep1 = "{\"DataSetYearVersionDetails\":";
-        string collectName = "EDFACTS";
-        string charterDSNameAbbrv = "CHRTR";
-        string essDSNameAbbrv = "ESS";
-        string _selSYr = string.Empty;
-
-        Dictionary<string, string> newCatInfo = new Dictionary<string, string>();
-
-        bool IFSMetadataUpdateService.useWSforFSMetaUpd { get { return _useWSforFSMetaUpd; } set { _useWSforFSMetaUpd = value; } }
-        string IFSMetadataUpdateService.fsWSURL { get { return _fsWSURL; } set { _fsWSURL = value; } }
-        string IFSMetadataUpdateService.metadataApiKey { get { return _fsApiKey; } set { _fsApiKey = value; } }
-        string IFSMetadataUpdateService.fsMetaFileLoc { get { return _fsMetaFileLoc; } set { _fsMetaFileLoc = value; } }
-        string IFSMetadataUpdateService.fsMetaESSDetailFileName { get { return _fsMetaESSDetailFileName; } set { _fsMetaESSDetailFileName = value; } }
-        string IFSMetadataUpdateService.fsMetaCHRDetailFileName { get { return _fsMetaCHRDetailFileName; } set { _fsMetaCHRDetailFileName = value; } }
-        string IFSMetadataUpdateService.fsMetaESSLayoutFileName { get { return _fsMetaESSLayoutFileName; } set { _fsMetaESSLayoutFileName = value; } }
-        string IFSMetadataUpdateService.fsMetaCHRLayoutFileName { get { return _fsMetaCHRLayoutFileName; } set { _fsMetaCHRLayoutFileName = value; } }
-        string IFSMetadataUpdateService.selSchYr { get { return _selSYr; } set { _selSYr = value; } }
-        public MetadataUpdateService(AppDbContext appDbContext, IAppRepository appRepository, ILogger<AppUpdateService> logger)
+        public MetadataUpdateService(AppDbContext appDbContext, IAppRepository appRepository, IMetadataSource metadataSource, ILogger<MetadataUpdateService> logger)
         {
             _appDbContext = appDbContext ?? throw new ArgumentNullException(nameof(appDbContext));
             _appRepository = appRepository ?? throw new ArgumentNullException(nameof(appRepository));
+            _metadataSource = metadataSource ?? throw new ArgumentNullException(nameof(metadataSource));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
 
-        public string callInitFSmetaServc()
+        public async Task<string> UpdateMetadataAsync(string requestedSchoolYear, CancellationToken cancellationToken = default)
         {
-
-            bool skipESSPop = false;
-            bool skipCHRPop = false;
-
-
-            var cont = string.Empty;
-
-            int maxSubmissionYear = 0;
-            int maxVersionNumber = 0;
-            int prevYear = 0;
-            string fqYrName = string.Empty;
-
             try
             {
+                if (!checkDataMigration(MigrationStatusProcessing, ReportWarehouseMigration)) { return "Data Migration is in progress. Please retry in 1 hour."; }
 
-                #region checkDataMigration
+                UpdateKeyinGenConfig(LastRunLogKey, "The metadata is currently being processed.");
+                UpdateKeyinGenConfig(StatusKey, StatusProcessing);
 
-                if (!checkDataMigration(dataMigrationStatusName, dataMigrationTypeName)) { return "Data Migration is in progress. Please retry in 1 hour."; }
+                bool essLoaded = await LoadDataSetAsync(EssDataSet, requestedSchoolYear, cancellationToken);
+                bool charterLoaded = await LoadDataSetAsync(CharterDataSet, requestedSchoolYear, cancellationToken);
 
-                #endregion
-
-                UpdateKeyinGenConfig(FSMetalogKey, "The metadata is currently being processed.");
-                UpdateKeyinGenConfig(FSMetasStaKey, FSMetastausProcessing);
-                string downloadUrl = string.Empty;
-
-                #region ESS Population
-
-                List<DataSetYearVersionDetailsByAllAbbrv> DSYVrdetail = null;
-                var edfacts = string.Empty;
-                if (_useWSforFSMetaUpd)
-                {
-                    UpdateKeyinGenConfig(FSMetalogKey, "The metadata is currently being processed.");
-                    UpdateKeyinGenConfig(FSMetasStaKey, FSMetastausProcessing);
-             
-                    if (!string.IsNullOrEmpty(_selSYr)) { maxSubmissionYear = Convert.ToInt32(_selSYr); }
-                    prevYear = maxSubmissionYear - 1;
-                    fqYrName = prevYear.ToString() + "-" + maxSubmissionYear.ToString();
-
-                    bool checkPrevFSPop = checkPrevPopFSMetaYrandVers(true, maxSubmissionYear.ToString());
-                    if (!checkPrevFSPop) { skipESSPop = true; goto skipESSPopulation; }
-
-                    string detailUrl = _fsWSURL + detailSubdir + "?collectionAbbrv={0}&dataSetAbbrv={1}&yearAbbrv={2}";
-                    detailUrl = string.Format(detailUrl, collectName, essDSNameAbbrv, fqYrName);
-
-                    var client1 = new RestClient(new RestClientOptions(new Uri(detailUrl)));
-                    var request1 = new RestRequest("", Method.Get);
-                    var response1 = client1.Execute(request1);
-
-                    var detailWrapperResponse = JsonConvert.DeserializeObject<dynamic>(response1.Content);
-                    string detailDownloadUrl = (string)detailWrapperResponse.downloadUrl;
-
-                    var downloadClient1 = new RestClient(new RestClientOptions(new Uri(detailDownloadUrl)));
-                    var downloadRequest1 = new RestRequest("", Method.Get);
-                    var downloadResponse1 = downloadClient1.Execute(downloadRequest1);
-
-                    edfacts = downloadResponse1.Content;
-                    edfacts = edfacts.Replace(strRep1, "").Replace("]}", "]");
-                    DSYVrdetail = JsonConvert.DeserializeObject<List<DataSetYearVersionDetailsByAllAbbrv>>(edfacts);
-                    maxVersionNumber = (int)DSYVrdetail[0].VersionNum;
-                }
-                else
-                {
-
-                    var fileloc = _fsMetaFileLoc + "\\" + _fsMetaESSDetailFileName;
-                    using (StreamReader r = new StreamReader(fileloc))
-                    {
-                        edfacts = r.ReadToEnd();
-                        edfacts = edfacts.Replace(strRep1, "").Replace("]}", "]");
-                    }
-
-                    DSYVrdetail = JsonConvert.DeserializeObject<List<DataSetYearVersionDetailsByAllAbbrv>>(edfacts);
-                    //DSYVrdetail = (List<DataSetYearVersionDetailsByAllAbbrv>)DSYVrdetail.Where(a => a.DSAbbrv == essDSNameAbbrv).Select(a => a);
-
-                    if (DSYVrdetail.Select(A => A.YearValue).FirstOrDefault().HasValue)
-                    {
-                        if ((int?)DSYVrdetail.Select(A => A.YearValue).FirstOrDefault() != null)
-                        {
-                            maxSubmissionYear = ((int)DSYVrdetail.Select(A => A.YearValue).FirstOrDefault()) + 1;
-                        }
-                    }
-
-                    if (DSYVrdetail.Select(A => A.VersionNum).FirstOrDefault().HasValue)
-                    {
-                        if ((int?)DSYVrdetail.Select(A => A.VersionNum).FirstOrDefault() != null) {
-                            maxVersionNumber = (int)DSYVrdetail.Select(A => A.VersionNum).FirstOrDefault();
-                        }
-                    }
-                    prevYear = maxSubmissionYear - 1;
-                    fqYrName = prevYear.ToString() + "-" + maxSubmissionYear.ToString();
-
-                    bool checkPrevFSPop = checkPrevPopFSMetaYrandVers(true, maxSubmissionYear.ToString());
-                    if (!checkPrevFSPop) { skipESSPop = true; goto skipESSPopulation; }
-
-                }
-
-                //_appRepository.MigrateMetadata("ESS", maxSubmissionYear, true);
-
-                var time1 = DateTime.Now;
-                DeleteExistingCatInfobyYearandDS(collectName, essDSNameAbbrv, maxVersionNumber.ToString(), fqYrName, maxSubmissionYear.ToString(), DSYVrdetail);
-                var time2 = DateTime.Now;
-                populateCatInfoData(collectName, essDSNameAbbrv, maxVersionNumber.ToString(), fqYrName, DSYVrdetail);
-                var time3 = DateTime.Now;
-
-                var t1 = time2.Subtract(time1).TotalMinutes;
-                var t2 = time3.Subtract(time2).TotalMinutes;
-
-                /* *** Populate ESS FSLayout data *** */
-                DelandPopulateFSLayoutdata(collectName, essDSNameAbbrv, maxVersionNumber.ToString(), fqYrName);
-
-                UpdPopFSMetaYrandVersinGenConfig(true, maxSubmissionYear.ToString(), maxVersionNumber);
-
-                _appRepository.UpdateViewDefinitions();
-
-            skipESSPopulation:
-
-                #endregion
-
-                #region CHARTER Population
-
-                maxSubmissionYear = 0;
-                maxVersionNumber = 0;
-                prevYear = 0;
-                fqYrName = string.Empty;
-                var chrtr = string.Empty;
-                int year = 0;
-                string maxVersNum = string.Empty;
-
-                if (_useWSforFSMetaUpd)
-                {
-                    if (!string.IsNullOrEmpty(_selSYr)) { maxSubmissionYear = Convert.ToInt32(_selSYr); }
-                    prevYear = maxSubmissionYear - 1;
-                    fqYrName = prevYear.ToString() + "-" + maxSubmissionYear.ToString();
-
-                    bool checkPrevFSPop = checkPrevPopFSMetaYrandVers(false, maxSubmissionYear.ToString());
-                    if (!checkPrevFSPop) { skipCHRPop = true; goto skipCHRPopulation; }
-
-                    
-                    string detailUrl = _fsWSURL + detailSubdir + "?collectionAbbrv={0}&dataSetAbbrv={1}&yearAbbrv={2}";
-                    detailUrl = string.Format(detailUrl, collectName, charterDSNameAbbrv, fqYrName);
-
-                    var client1 = new RestClient(new RestClientOptions(new Uri(detailUrl)));
-                    var request1 = new RestRequest("", Method.Get);
-                    var response1 = client1.Execute(request1);
-
-                    var detailWrapperResponse = JsonConvert.DeserializeObject<dynamic>(response1.Content);
-                    string detailDownloadUrl = (string)detailWrapperResponse.downloadUrl;
-
-                    var downloadClient1 = new RestClient(new RestClientOptions(new Uri(detailDownloadUrl)));
-                    var downloadRequest1 = new RestRequest("", Method.Get);
-                    var downloadResponse1 = downloadClient1.Execute(downloadRequest1);
-
-                    chrtr = downloadResponse1.Content;
-                    chrtr = chrtr.Replace(strRep1, "").Replace("]}", "]");
-                    DSYVrdetail = JsonConvert.DeserializeObject<List<DataSetYearVersionDetailsByAllAbbrv>>(chrtr);
-                    maxVersNum = DSYVrdetail[0].VersionNum.ToString();
-                    year = maxSubmissionYear;
-
-                }
-                else
-                {
-
-                    var fileloc = _fsMetaFileLoc + "\\" + _fsMetaCHRDetailFileName;
-                    using (StreamReader r = new StreamReader(fileloc))
-                    {
-                        chrtr = r.ReadToEnd();
-                        chrtr = chrtr.Replace(strRep1, "").Replace("]}", "]");
-                    }
-
-                    DSYVrdetail = JsonConvert.DeserializeObject<List<DataSetYearVersionDetailsByAllAbbrv>>(chrtr);
-                    //DSYVrdetail = (List<DataSetYearVersionDetailsByAllAbbrv>)DSYVrdetail.Where(a => a.DSAbbrv == essDSNameAbbrv).Select(a => a);
-                    if ((int?)DSYVrdetail.Select(A => A.YearValue).FirstOrDefault() != null)
-                    {
-                        maxSubmissionYear = (int)DSYVrdetail.Select(A => A.YearValue).FirstOrDefault() + 1;
-                    }
-
-                    if ((int?)DSYVrdetail.Select(A => A.VersionNum).FirstOrDefault() != null)
-                    {
-                        maxVersionNumber = (int)DSYVrdetail.Select(A => A.VersionNum).FirstOrDefault();
-                    }
-
-                    prevYear = maxSubmissionYear + 1;
-                    fqYrName = prevYear.ToString() + "-" + maxSubmissionYear.ToString();
-
-                    // check later if need to removed : SA Check
-                    year = maxSubmissionYear;
-                    maxVersNum = maxVersionNumber.ToString();
-
-                    bool checkPrevFSPop = checkPrevPopFSMetaYrandVers(false, maxSubmissionYear.ToString());
-                    if (!checkPrevFSPop) { skipCHRPop = true; goto skipCHRPopulation; }
-
-                }
-
-                //DSYVrdetail = JsonConvert.DeserializeObject<List<DataSetYearVersionDetailsByAllAbbrv>>(edfacts);
-
-                //_appRepository.MigrateMetadata("CHARTER", maxSubmissionYear, true);
-
-                DeleteExistingCatInfobyYearandDS(collectName, charterDSNameAbbrv, maxVersNum, fqYrName, year.ToString(), DSYVrdetail);
-
-                populateCatInfoData(collectName, charterDSNameAbbrv, maxVersNum, fqYrName, DSYVrdetail);
-
-                /* ==== Populate CHARTER FSLayout data ==== */
-                DelandPopulateFSLayoutdata(collectName, charterDSNameAbbrv, maxVersNum.ToString(), fqYrName);
-
-                UpdPopFSMetaYrandVersinGenConfig(false, maxSubmissionYear.ToString(), Convert.ToInt32(maxVersNum));
-
-                _appRepository.UpdateViewDefinitions();
-
-            skipCHRPopulation:
-
-                #endregion
-
+                string status;
                 if (newCatInfo.Count > 0)
                 {
-
                     var logid = Guid.NewGuid().ToString();
                     _logger.LogCritical("");
                     _logger.LogCritical("Log ID: " + logid);
@@ -319,95 +78,108 @@ namespace generate.infrastructure.Services
                     _logger.LogCritical("----- END -----");
                     _logger.LogCritical("");
 
-                    var time = DateTime.Now;
-                    var status = "The metadata was successfully updated on " + time.ToString() + ". New Categories were added. Please see Log ID: " + logid + ".";
-                    UpdateKeyinGenConfig(FSMetalogKey, status);
-                    UpdateKeyinGenConfig(FSMetasStaKey, FSMetastausok);
-                    return status;
-
+                    status = "The metadata was successfully updated on " + DateTime.Now.ToString() + ". New Categories were added. Please see Log ID: " + logid + ".";
                 }
-                else if (skipESSPop && skipCHRPop)
+                else if (!essLoaded && !charterLoaded)
                 {
-                    var time = DateTime.Now;
-                    var status = "There were no updates made to the metadata. It was last checked on " + time.ToString() + " and is up to date";
-                    UpdateKeyinGenConfig(FSMetalogKey, status);
-                    UpdateKeyinGenConfig(FSMetasStaKey, FSMetastausok);
-                    return status;
+                    status = "There were no updates made to the metadata. It was last checked on " + DateTime.Now.ToString() + " and is up to date";
                 }
                 else
                 {
-
-                    var time = DateTime.Now;
-                    var status = "The metadata was successfully updated on " + time.ToString() + ".";
-                    UpdateKeyinGenConfig(FSMetalogKey, status);
-                    UpdateKeyinGenConfig(FSMetasStaKey, FSMetastausok);
-                    return status;
+                    status = "The metadata was successfully updated on " + DateTime.Now.ToString() + ".";
                 }
 
-
-
+                UpdateKeyinGenConfig(LastRunLogKey, status);
+                UpdateKeyinGenConfig(StatusKey, StatusOk);
+                return status;
             }
             catch (Exception e)
             {
-                //_appRepository.MigrateMetadata("ESS", maxSubmissionYear, false);
-                //_appRepository.MigrateMetadata("CHARTER", maxSubmissionYear, false);
-
-                var x = e.Message;
-                var y = e.InnerException;
                 var time = DateTime.Now;
                 var logid = Guid.NewGuid().ToString();
 
-                string err2 = "Log ID: " + logid;
-                string err3 = "----- Error in FS Metadata population-----";
-                string err4 = "Time : " + time.ToString();
-                string err5 = "Error Message : " + x;
-                string err6 = "InnerException : " + y;
-                string err7 = "----- END -----";
-
                 _logger.LogCritical("");
-                _logger.LogCritical(err2);
-                _logger.LogCritical(err3);
-                _logger.LogCritical(err4);
-                _logger.LogCritical(err5);
-                _logger.LogCritical(err6);
-                _logger.LogCritical(err7);
+                _logger.LogCritical("Log ID: " + logid);
+                _logger.LogCritical("----- Error in FS Metadata population-----");
+                _logger.LogCritical("Time : " + time.ToString());
+                _logger.LogCritical("Error Message : " + e.Message);
+                _logger.LogCritical("InnerException : " + e.InnerException);
+                _logger.LogCritical("----- END -----");
                 _logger.LogCritical("");
 
                 var status = "The Metadata Update failed. The last attempt was on " + time.ToString() + ". Please see Log ID: " + logid + ". To retrieve the metadata file and manually process it, navigate to the File Storage page in GitBook at https://center-for-the-integration-of-id.gitbook.io/generate-documentation/developer-guides/installation/upgrade/generate-file-storage";
-       
-                UpdateKeyinGenConfig(FSMetalogKey, status);
-                UpdateKeyinGenConfig(FSMetasStaKey, FSMetastausFail);
 
+                UpdateKeyinGenConfig(LastRunLogKey, status);
+                UpdateKeyinGenConfig(StatusKey, StatusFailed);
 
                 return "FS Metadata population FAILED. Log ID: " + logid + ". Please contact your admin.";
             }
-
         }
 
-        public void DeleteExistingCatInfobyYearandDS_NC(string collectionAbbrv, string dataSetAbbrv, string versionNum, string fqYrName, string yearAbbrv, List<DataSetYearVersionDetailsByAllAbbrv> DSYVrdetail)
+        /// <summary>
+        /// Loads one data set's categories and file layouts.
+        /// Returns false, without changing anything, when its metadata for the school year is already loaded.
+        /// </summary>
+        private async Task<bool> LoadDataSetAsync(string dataSetAbbrv, string requestedSchoolYear, CancellationToken cancellationToken)
         {
+            bool isEss = dataSetAbbrv == EssDataSet;
+            List<DataSetYearVersionDetailsByAllAbbrv> details;
+            int submissionYear;
 
-            var distFSinDS = DSYVrdetail.Where(ds => ds.YearAbbrv == fqYrName).Select(a => a.FileSpecNum).Distinct().ToList();
-
-            IQueryable<CategorySet> categorySetsToDelete = _appDbContext.CategorySets.Where(cs => distFSinDS.Contains(cs.GenerateReport.ReportCode.Substring(1)) && cs.SubmissionYear == fqYrName.Substring(5)).Include("CategorySet_Categories").Include("CategorySet_Categories.Category").Include("CategorySet_Categories.Category.CategoryOptions");
-
-
-            foreach (var categorySetToDelete in categorySetsToDelete)
+            if (_metadataSource.ServesRequestedYear)
             {
-                foreach (var categorySet_CategoryToDelete in categorySetToDelete.CategorySet_Categories)
+                if (!int.TryParse(requestedSchoolYear, out submissionYear))
                 {
-                    _appDbContext.CategoryOptions.RemoveRange(categorySet_CategoryToDelete.Category.CategoryOptions);
-                    _appDbContext.Categories.Remove(categorySet_CategoryToDelete.Category);
-                    _appDbContext.CategorySet_Categories.Remove(categorySet_CategoryToDelete);
+                    throw new ArgumentException($"\"{requestedSchoolYear}\" is not a school year. Select a school year to load.", nameof(requestedSchoolYear));
                 }
+                if (!checkPrevPopFSMetaYrandVers(isEss, submissionYear.ToString())) { return false; }
 
-                _appDbContext.CategorySets.Remove(categorySetToDelete);
+                details = await _metadataSource.GetDetailsAsync(dataSetAbbrv, SchoolYearName(submissionYear), cancellationToken);
+                if (details.Count == 0) { throw new InvalidDataException($"The {dataSetAbbrv} metadata package is empty."); }
             }
-            _appDbContext.SaveChanges();
+            else
+            {
+                // A package file holds one school year; its YearValue is the year the school year starts.
+                details = await _metadataSource.GetDetailsAsync(dataSetAbbrv, null, cancellationToken);
+                if (details.Count == 0) { throw new InvalidDataException($"The {dataSetAbbrv} metadata package is empty."); }
 
+                submissionYear = details[0].YearValue.HasValue ? details[0].YearValue.Value + 1 : 0;
+                if (!checkPrevPopFSMetaYrandVers(isEss, submissionYear.ToString())) { return false; }
+            }
+
+            int version = details[0].VersionNum ?? 0;
+            string schoolYearName = SchoolYearName(submissionYear);
+
+            // Download and check the layouts before changing anything, so a bad package leaves the tables as they were.
+            List<DataSetYearVersionFSLayoutDetailsByAllAbbrv> layout = await _metadataSource.GetLayoutAsync(dataSetAbbrv, schoolYearName, cancellationToken);
+            CheckLayoutYear(dataSetAbbrv, submissionYear.ToString(), layout);
+
+            DeleteExistingCatInfobyYearandDS(CollectionAbbrv, dataSetAbbrv, version.ToString(), schoolYearName, submissionYear.ToString(), details);
+            populateCatInfoData(CollectionAbbrv, dataSetAbbrv, version.ToString(), schoolYearName, details);
+
+            DeleteFSLayoutInfo(submissionYear.ToString(), layout);
+            populateFSLayout(layout);
+
+            UpdPopFSMetaYrandVersinGenConfig(isEss, submissionYear.ToString(), version);
+
+            _appRepository.UpdateViewDefinitions();
+            return true;
         }
 
-        public void DeleteExistingCatInfobyYearandDS(string collectionAbbrv, string dataSetAbbrv, string versionNum, string fqYrName, string yearAbbrv, List<DataSetYearVersionDetailsByAllAbbrv> DSYVrdetail)
+        /// <summary>"2025-2026" for submission year 2026.</summary>
+        private static string SchoolYearName(int submissionYear) => (submissionYear - 1).ToString() + "-" + submissionYear.ToString();
+
+        private static void CheckLayoutYear(string dataSetAbbrv, string submissionYear, List<DataSetYearVersionFSLayoutDetailsByAllAbbrv> layout)
+        {
+            // YearName looks like "SY 2025-26"; the submission year is the year after the one it starts with.
+            string fsLayYear = (int.Parse(layout.Select(a => a.YearName.Replace("SY ", "").Substring(0, 4)).FirstOrDefault()) + 1).ToString();
+            if (fsLayYear != submissionYear)
+            {
+                throw new InvalidDataException($" FSLayout Year does not match FS Metadata Year for {dataSetAbbrv} DataSet. FSLayoutYear : {fsLayYear} ; FSMetaYear : {submissionYear} .");
+            }
+        }
+
+        private void DeleteExistingCatInfobyYearandDS(string collectionAbbrv, string dataSetAbbrv, string versionNum, string fqYrName, string yearAbbrv, List<DataSetYearVersionDetailsByAllAbbrv> DSYVrdetail)
         {
             /*
             IQueryable<CategorySet> catsetbyYr = _appDbContext.CategorySets.Where(cs => cs.SubmissionYear == yearAbbrv && (cs.CategorySetId == 169454 || cs.CategorySetId == 169455)).Include(x => x.CategorySet_Categories).ThenInclude(a => a.Category).Take(10);
@@ -585,881 +357,7 @@ namespace generate.infrastructure.Services
 
         }
 
-        public void callCatServnStore_NC(string collectionAbbrv, string dataSetAbbrv, string versionNum, string fqYrName, List<DataSetYearVersionDetailsByAllAbbrv> DSYVrdetail)
-        {
-
-            IQueryable<GenerateReport> genRep = _appDbContext.GenerateReports;
-            var repInfo = (from x in genRep
-                           select new { x.GenerateReportId, x.ReportCode, x.ReportName, x.ReportSequence, x.ReportShortName }).ToList();
-
-            var newGenerateReports = DSYVrdetail.Where(d => repInfo.Count(r => r.ReportCode.ToLower() == d.FileSpecNum) == 0).Distinct().ToList();
-            var newGenerateReportsFinal = new List<GenerateReport>();
-
-            foreach (var newGenerateReport in newGenerateReports.Select(gr => new {
-                gr.FileSpecNum,
-                gr.FileSpecName,
-                gr.ElectronicFileDesc
-            }).Distinct())
-            {
-
-                var generateReport = new GenerateReport()
-                {
-                    GenerateReportControlTypeId = 2,
-                    GenerateReportTypeId = 3,
-                    IsActive = true,
-                    ReportCode = newGenerateReport.FileSpecNum,
-                    ReportName = string.Concat(newGenerateReport.FileSpecNum, ": ", newGenerateReport.FileSpecName),
-                    ReportShortName = newGenerateReport.FileSpecNum,
-                    ReportTypeAbbreviation = newGenerateReport.ElectronicFileDesc,
-                    ShowCategorySetControl = true,
-                    ShowData = true,
-                    ShowFilterControl = false,
-                    ShowGraph = false,
-                    ShowSubFilterControl = false,
-                    IsLocked = false,
-                    UseLegacyReportMigration = true
-                };
-
-                newGenerateReportsFinal.Add(generateReport);
-                repInfo.Add(new { generateReport.GenerateReportId, generateReport.ReportCode, generateReport.ReportName, generateReport.ReportSequence, generateReport.ReportShortName });
-            }
-            _appDbContext.AddRange(newGenerateReportsFinal.Distinct());
-            _appDbContext.SaveChanges();
-
-
-            #region Category Sets w Categories & PVs
-
-            var qry1 = from d in DSYVrdetail
-                       where d.CSA != null
-                       select new
-                       {
-                           d.CollectionAbbrv,
-                           d.FileSpecName,
-                           d.FileSpecNum,
-                           d.FileType,
-                           d.ElectronicFileDesc,
-                           d.DGComment,
-                           d.DGDefinition,
-                           d.DGEDID,
-                           d.DGName,
-                           d.DGScopeComment,
-                           d.DEAbbr,
-                           d.DEMask,
-                           d.DEName,
-                           d.DEOrderNum,
-                           d.DETypeDesc,
-                           d.DETypeID,
-                           d.DETypeName,
-                           d.CategoryAbbr,
-                           d.CategoryDefinition,
-                           d.CategoryName,
-                           d.CategoryOrderNum,
-                           d.PVAbbr,
-                           d.PVBusinessAbbr,
-                           d.PVDescription,
-                           d.PVDisplayorder,
-                           d.PVName,
-                           d.PVTypeAbbr,
-                           d.PVTypeDesc,
-                           d.IsDatacollEnabledLEA,
-                           d.IsDatacollEnabledSCH,
-                           d.IsDatacollEnabledSEA,
-                           d.TableName,
-                           d.YearAbbrv,
-                           d.YearName,
-                           d.YearValue
-                       };
-
-
-            var qry2 = from d in qry1
-                       select new
-                       {
-                           d.FileSpecName,
-                           d.FileSpecNum,
-                           d.ElectronicFileDesc,
-                           d.DGEDID,
-                           d.DGName,
-                           d.DEAbbr,
-                           d.DEMask,
-                           d.DEName,
-                           d.DEOrderNum,
-                           d.DETypeDesc,
-                           d.DETypeID,
-                           d.DETypeName,
-                           d.CategoryAbbr,
-                           d.CategoryDefinition,
-                           d.CategoryName,
-                           d.CategoryOrderNum,
-                           d.IsDatacollEnabledLEA,
-                           d.IsDatacollEnabledSCH,
-                           d.IsDatacollEnabledSEA,
-                           d.YearValue,
-                           d.TableName
-                       };
-
-
-            var qry3 = qry2.Distinct().OrderBy(a => a.FileSpecNum).ThenBy(a => a.DGEDID).ThenBy(a => a.DEOrderNum).ThenBy(a => a.CategoryOrderNum).ToList();
-
-
-            // Insert Cat Set Info into [App].[CategorySets] Table
-            var catSetInfo = qry3
-                        .Select
-                        (
-                        a => new {
-                            a.FileSpecNum,
-                            a.FileSpecName,
-                            a.ElectronicFileDesc,
-                            a.DEName,
-                            a.DEAbbr,
-                            a.DEOrderNum,
-                            a.YearValue,
-                            a.TableName,
-                            a.DGName,
-                            a.IsDatacollEnabledLEA,
-                            a.IsDatacollEnabledSCH,
-                            a.IsDatacollEnabledSEA
-                        }
-                        )
-                        .Distinct().ToList();
-
-
-            var cnt = catSetInfo.Count();
-
-            var generateReports = new ConcurrentBag<GenerateReport>(_appDbContext.GenerateReports.AsTracking());
-            var generateReportsToAdd = new ConcurrentBag<GenerateReport>();
-            var tableTypes = new ConcurrentBag<TableType>(_appDbContext.TableTypes.ToList());
-            var categories = new ConcurrentBag<Category>(_appDbContext.Categories.ToList());
-
-            //catSetInfo.AsParallel().ForAll(csi =>
-            foreach (var csi in catSetInfo)
-            {
-                int subtotalNumber = 0;
-                var cscode = string.Empty;
-                var csName = string.Empty;
-
-                if (csi.DEAbbr == "EUT") // This is a Total category set
-                {
-                    cscode = "TOT";
-                    //csName = "TOTAL OF THE EDUCATION UNIT";
-                    csName = "Total of the Education Unit";
-                }
-                else if (int.TryParse(csi.DEAbbr, out subtotalNumber)) // This is a subtotal category set
-                {
-                    cscode = string.Concat("ST", subtotalNumber);
-                    csName = string.Concat("Subtotal ", subtotalNumber);
-                }
-                else
-                {
-                    cscode = string.Concat("CS", csi.DEAbbr); // This is a normal category set
-                    csName = string.Concat("Category Set ", csi.DEAbbr);
-                }
-                //var cscode = csi.DEName + " - " + csi.DEAbbr;
-                //cscode = cscode.Length > 50 ? csi.DEName.Substring(0, 50-(csi.DEAbbr.Length+2)) + "-" + csi.DEAbbr : cscode;
-                //cscode = genReportId == 0 ? cscode + " - " + csi.FileSpecNum + "- NOgenReportId" : cscode;
-                //genReportId = genReportId == 0 ? 114 : genReportId;
-                var genReport = generateReports.Where(a => a.ReportCode.ToLower() == csi.FileSpecNum).FirstOrDefault();
-                    
-
-                if (genReport == null)
-                {
-                    genReport = new GenerateReport()
-                    {
-                        GenerateReportControlTypeId = 2,
-                        GenerateReportTypeId = 3,
-                        IsActive = true,
-                        ReportCode = csi.FileSpecNum,
-                        ReportName = string.Concat(csi.FileSpecNum, ": ", csi.FileSpecName),
-                        ReportShortName = csi.FileSpecNum,
-                        ReportTypeAbbreviation = csi.ElectronicFileDesc,
-                        ShowCategorySetControl = true,
-                        ShowData = true,
-                        ShowFilterControl = false,
-                        ShowGraph = false,
-                        ShowSubFilterControl = false,
-                        IsLocked = false,
-                        UseLegacyReportMigration = true
-                    };
-                }
-
-                var tableType = tableTypes.FirstOrDefault(tt => tt.TableTypeAbbrv == csi.TableName);
-
-                if (tableType == null)
-                {
-                    // EdFactsTableTypeId isn't in the JSON package, autoincrementing to next based on existing max
-                    tableType = new TableType()
-                    {
-                        TableTypeAbbrv = csi.TableName,
-                        TableTypeName = csi.DGName,
-                        EdFactsTableTypeId = _appDbContext.TableTypes.Max(m => m.EdFactsTableTypeId) + 1
-                    };
-                }
-
-                if (genReport.CategorySets == null)
-                {
-                    genReport.CategorySets = new List<CategorySet>();
-                }
-
-                if (csi.IsDatacollEnabledSEA == 1)
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode;
-                    cs.CategorySetName = csName;
-                    cs.CategorySetSequence = csi.DEOrderNum;
-                    cs.OrganizationLevelId = 1;
-                    cs.SubmissionYear = (csi.YearValue + 1).ToString();
-                    cs.TableType = tableType;
-                    genReport.CategorySets.Add(cs);
-                }
-
-                if (csi.IsDatacollEnabledLEA == 1)
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode;
-                    cs.CategorySetName = csName;
-                    cs.CategorySetSequence = csi.DEOrderNum;
-                    cs.OrganizationLevelId = 2;
-                    cs.SubmissionYear = (csi.YearValue + 1).ToString();
-                    cs.TableType = tableType;
-                    genReport.CategorySets.Add(cs);
-                }
-
-                if (csi.IsDatacollEnabledSCH == 1)
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode;
-                    cs.CategorySetName = csName;
-                    cs.CategorySetSequence = csi.DEOrderNum;
-                    cs.OrganizationLevelId = 3;
-                    cs.SubmissionYear = (csi.YearValue + 1).ToString();
-                    cs.TableType = tableType;
-                    genReport.CategorySets.Add(cs);
-                }
-
-                // Insert Cateory Info into [App].[Category] Table
-                var categories1 = DSYVrdetail.Where(d => d.FileSpecNum == genReport.ReportCode && d.DEAbbr == csi.DEAbbr).Select(a => new { a.CategoryAbbr, a.CategoryName, a.PVName, a.PVAbbr, a.PVBusinessAbbr, a.PVDescription, a.PVDisplayorder }).ToList();
-
-                foreach (var categorySet in genReport.CategorySets)
-                {
-                    foreach (var category in categories1.Select(c => new { c.CategoryAbbr, c.CategoryName }).Distinct())
-                    {
-                        var newCategory = new Category()
-                        {
-                            CategoryCode = category.CategoryAbbr is null ? "NOABBRV" : category.CategoryAbbr.ToString(),
-                            CategoryName = category.CategoryName
-                        };
-
-                        foreach (var permittedValue in categories1.Select(co => new { co.PVDescription, co.PVAbbr, co.PVBusinessAbbr, co.PVDisplayorder, co.PVName }).Distinct())
-                        {
-                            var newPermittedValue = new CategoryOption()
-                            {
-                                Category = newCategory,
-                                CategorySet = categorySet,
-                                CategoryOptionCode = permittedValue.PVBusinessAbbr,
-                                CategoryOptionName = permittedValue.PVName,
-                                CategoryOptionSequence = permittedValue.PVDisplayorder
-                            };
-
-                            newCategory.CategoryOptions.Add(newPermittedValue);
-                        }
-
-                        var csc = new CategorySet_Category()
-                        {
-                            Category = newCategory,
-                            CategorySet = categorySet
-                        };
-
-                        categorySet.CategorySet_Categories.Add(csc);
-                    }
-                }
-
-                generateReportsToAdd.Add(genReport);
-            }//);
-
-            foreach (var report in generateReportsToAdd)
-            {
-                // Check if the report already exists in the database
-                if (report.GenerateReportId == 0)
-                {
-                    // If the report doesn't exist, add it to the context
-                    _appDbContext.GenerateReports.Add(report);
-                }
-                else
-                {
-                    _appDbContext.GenerateReports.Update(report);
-                }
-            }
-            _appDbContext.SaveChanges();
-
-
-            #endregion
-
-
-            #region NO CSA w NO EUT
-
-            /*
-                ******************************************
-                ***   FSs which have NO CATEGORY SETS & NO EUT ***
-                ******************************************
-            */
-
-            var listFSswNoCSswEUT = from d in DSYVrdetail
-                                    where d.CSA is null && d.DEAbbr == "EUT"
-                                    select new
-                                    {
-                                        d.FileSpecNum
-                                    };
-
-            var dist_listFSswNoCSswEUT = listFSswNoCSswEUT.Distinct().Select(a => a.FileSpecNum).ToList<string>();
-
-            var qry_noCSFSpecs = from d in DSYVrdetail
-                                     //where d.CSA is null && d.DEAbbr != "EUT"
-                                 where d.CSA is null && !dist_listFSswNoCSswEUT.Contains(d.FileSpecNum.ToString())
-                                 select new
-                                 {
-                                     d.CollectionAbbrv,
-                                     d.FileSpecName,
-                                     d.FileSpecNum,
-                                     d.DEName,
-                                     d.IsDatacollEnabledLEA,
-                                     d.IsDatacollEnabledSCH,
-                                     d.IsDatacollEnabledSEA,
-                                     d.TableName,
-                                     d.YearAbbrv,
-                                     d.YearName,
-                                     d.YearValue,
-                                     d.DGName,
-                                     d.ElectronicFileDesc
-                                 };
-
-            var qry_noCSFSpecs_dist = qry_noCSFSpecs.Select(a => new
-            {
-                a.FileSpecName,
-                a.FileSpecNum,
-                a.YearValue,
-                a.IsDatacollEnabledLEA,
-                a.IsDatacollEnabledSCH,
-                a.IsDatacollEnabledSEA,
-                //a.TableName,
-                //a.DGName,
-                a.ElectronicFileDesc
-            }).Distinct().ToList();
-
-
-            foreach (var csi in qry_noCSFSpecs_dist)
-            {
-
-                var cscode = "CSA";
-                var deName = "Category Set A";
-                //cscode = cscode.Length > 50 ? csi.DEName.Substring(0, 50-(csi.DEAbbr.Length+2)) + "-" + csi.DEAbbr : cscode;
-                var genReportId = repInfo.Where(a => a.ReportCode == csi.FileSpecNum).Select(a => a.GenerateReportId).FirstOrDefault();
-                //deName = genReportId == 0 ? deName+" - "+csi.FileSpecNum : deName;
-                //cscode = genReportId == 0 ? cscode + " - " + csi.FileSpecNum + "-NOgenReportId" : cscode;
-                //genReportId = genReportId == 0 ? 116 : genReportId;
-
-
-                /////////
-
-                if (genReportId == 0)
-                {
-                    var generateReport = new GenerateReport()
-                    {
-                        GenerateReportControlTypeId = 2,
-                        GenerateReportTypeId = 3,
-                        IsActive = true,
-                        ReportCode = csi.FileSpecNum,
-                        ReportName = string.Concat(csi.FileSpecNum, ": ", csi.FileSpecName),
-                        ReportShortName = csi.FileSpecNum,
-                        ReportTypeAbbreviation = csi.ElectronicFileDesc,
-                        ShowCategorySetControl = true,
-                        ShowData = true,
-                        ShowFilterControl = false,
-                        ShowGraph = false,
-                        ShowSubFilterControl = false,
-                        IsLocked = false,
-                        UseLegacyReportMigration = true
-                    };
-
-                    _appDbContext.GenerateReports.Add(generateReport);
-                    _appDbContext.SaveChanges();
-
-                    genReportId = generateReport.GenerateReportId;
-                }
-
-                /*
-                 * 
-                var tableType = tableTypes.FirstOrDefault(tt => tt.TableTypeAbbrv == csi.TableName);
-
-                if (tableType == null)
-                {
-                    // EdFactsTableTypeId isn't in the JSON package, autoincrementing to next based on existing max
-                    tableType = new TableType()
-                    {
-                        TableTypeAbbrv = csi.TableName,
-                        TableTypeName = csi.DGName,
-                        EdFactsTableTypeId = _appDbContext.TableTypes.Max(m => m.EdFactsTableTypeId) + 1
-                    };
-
-                    _appDbContext.TableTypes.Add(tableType);
-                    _appDbContext.SaveChanges();
-                }
-
-                */
-
-                /////////
-
-                if (csi.FileSpecNum == "190")
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode;
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 1112;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    //cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId;
-                    _appDbContext.CategorySets.Add(cs);
-                    return;
-                }
-
-                if (csi.FileSpecNum == "196")
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode;
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 1182;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    //cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId;
-                    _appDbContext.CategorySets.Add(cs);
-                    return;
-                }
-
-                if (csi.IsDatacollEnabledSEA == 1)
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode;
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 1;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    //cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId;
-                    _appDbContext.CategorySets.Add(cs);
-
-                    //KeyValuePair<string, int> deID = new KeyValuePair<string, int>(csi.DEName, id);
-                    //catSetDBInfo.Add(deID);
-                    ////catSetDBInfo.Add(csi.DEName, id);
-                }
-
-                if (csi.IsDatacollEnabledLEA == 1)
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode; // Change after talkig to Team
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 2;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    //cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId; // Defaulted to 21. Check with Team.
-                    _appDbContext.CategorySets.Add(cs);
-
-                    //KeyValuePair<string, int> deID = new KeyValuePair<string, int>(csi.DEName, id);
-                    //catSetDBInfo.Add(deID);
-                    ////catSetDBInfo.Add(csi.DEName, id);
-                }
-
-                if (csi.IsDatacollEnabledSCH == 1)
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode; // Change after talkig to Team
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 3;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    //cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId;
-                    _appDbContext.CategorySets.Add(cs);
-
-                    //KeyValuePair<string, int> deID = new KeyValuePair<string, int>(csi.DEName, id);
-                    //catSetDBInfo.Add(deID);
-                    ////catSetDBInfo.Add(csi.DEName, id);
-                }
-
-
-            }
-
-            _appDbContext.SaveChanges();
-
-
-            #endregion
-
-
-            #region NO CSA w EUT.. Insert only CSA info
-
-
-            var qry_noCSFSpecs0 = from d in DSYVrdetail
-                                      //where d.CSA is null && d.DEAbbr != "EUT"
-                                  where d.CSA is null && dist_listFSswNoCSswEUT.Contains(d.FileSpecNum.ToString()) && d.DEAbbr != "EUT"
-                                  select new
-                                  {
-                                      d.CollectionAbbrv,
-                                      d.FileSpecName,
-                                      d.FileSpecNum,
-                                      d.DEName,
-                                      d.IsDatacollEnabledLEA,
-                                      d.IsDatacollEnabledSCH,
-                                      d.IsDatacollEnabledSEA,
-                                      d.TableName,
-                                      d.YearAbbrv,
-                                      d.YearName,
-                                      d.YearValue,
-                                      d.DGName,
-                                      d.ElectronicFileDesc
-                                  };
-
-            var qry_noCSFSpecs_dist0 = qry_noCSFSpecs0.Select(a => new
-            {
-                a.FileSpecName,
-                a.FileSpecNum,
-                a.YearValue,
-                a.IsDatacollEnabledLEA,
-                a.IsDatacollEnabledSCH,
-                a.IsDatacollEnabledSEA,
-                a.TableName,
-                a.DGName,
-                a.ElectronicFileDesc
-            }).Distinct().ToList();
-
-
-            foreach (var csi in qry_noCSFSpecs_dist0)
-            {
-
-                var cscode = "CSA";
-                var deName = "Category Set A";
-                //cscode = cscode.Length > 50 ? csi.DEName.Substring(0, 50-(csi.DEAbbr.Length+2)) + "-" + csi.DEAbbr : cscode;
-                var genReportId = repInfo.Where(a => a.ReportCode == csi.FileSpecNum).Select(a => a.GenerateReportId).FirstOrDefault();
-                //deName = genReportId == 0 ? deName+" - "+csi.FileSpecNum : deName;
-                //cscode = genReportId == 0 ? cscode + " - " + csi.FileSpecNum + "-NOgenReportId" : cscode;
-                //genReportId = genReportId == 0 ? 116 : genReportId;
-
-
-                /////////
-
-                if (genReportId == 0)
-                {
-                    var generateReport = new GenerateReport()
-                    {
-                        GenerateReportControlTypeId = 2,
-                        GenerateReportTypeId = 3,
-                        IsActive = true,
-                        ReportCode = csi.FileSpecNum,
-                        ReportName = string.Concat(csi.FileSpecNum, ": ", csi.FileSpecName),
-                        ReportShortName = csi.FileSpecNum,
-                        ReportTypeAbbreviation = csi.ElectronicFileDesc,
-                        ShowCategorySetControl = true,
-                        ShowData = true,
-                        ShowFilterControl = false,
-                        ShowGraph = false,
-                        ShowSubFilterControl = false,
-                        IsLocked = false,
-                        UseLegacyReportMigration = true
-                    };
-
-                    _appDbContext.GenerateReports.Add(generateReport);
-                    _appDbContext.SaveChanges();
-
-                    genReportId = generateReport.GenerateReportId;
-                }
-
-                var tableType = tableTypes.FirstOrDefault(tt => tt.TableTypeAbbrv == csi.TableName);
-
-                if (tableType == null)
-                {
-                    // EdFactsTableTypeId isn't in the JSON package, autoincrementing to next based on existing max
-                    tableType = new TableType()
-                    {
-                        TableTypeAbbrv = csi.TableName,
-                        TableTypeName = csi.DGName,
-                        EdFactsTableTypeId = _appDbContext.TableTypes.Max(m => m.EdFactsTableTypeId) + 1
-                    };
-
-                    _appDbContext.TableTypes.Add(tableType);
-                    _appDbContext.SaveChanges();
-                }
-
-                /////////
-
-                if (csi.FileSpecNum == "190")
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode;
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 1112;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    //cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId;
-                    _appDbContext.CategorySets.Add(cs);
-                    return;
-                }
-
-                if (csi.FileSpecNum == "196")
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode;
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 1182;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    //cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId;
-                    _appDbContext.CategorySets.Add(cs);
-                    return;
-                }
-
-                if (csi.IsDatacollEnabledSEA == 1)
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode;
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 1;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    //cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId;
-                    _appDbContext.CategorySets.Add(cs);
-
-                    //KeyValuePair<string, int> deID = new KeyValuePair<string, int>(csi.DEName, id);
-                    //catSetDBInfo.Add(deID);
-                    ////catSetDBInfo.Add(csi.DEName, id);
-                }
-
-                if (csi.IsDatacollEnabledLEA == 1)
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode; // Change after talkig to Team
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 2;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    //cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId; // Defaulted to 21. Check with Team.
-                    _appDbContext.CategorySets.Add(cs);
-
-                    //KeyValuePair<string, int> deID = new KeyValuePair<string, int>(csi.DEName, id);
-                    //catSetDBInfo.Add(deID);
-                    ////catSetDBInfo.Add(csi.DEName, id);
-                }
-
-                if (csi.IsDatacollEnabledSCH == 1)
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode; // Change after talkig to Team
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 3;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    //cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId;
-                    _appDbContext.CategorySets.Add(cs);
-
-                    //KeyValuePair<string, int> deID = new KeyValuePair<string, int>(csi.DEName, id);
-                    //catSetDBInfo.Add(deID);
-                    ////catSetDBInfo.Add(csi.DEName, id);
-                }
-
-            }
-
-            _appDbContext.SaveChanges();
-
-            #endregion
-
-
-            #region No CSA w EUT.. Insert only EUT
-
-            var qry_noCSFSpecs1 = from d in DSYVrdetail
-                                      //where d.CSA is null && d.DEAbbr == "EUT"
-                                  where d.CSA is null && dist_listFSswNoCSswEUT.Contains(d.FileSpecNum.ToString()) && d.DEAbbr == "EUT"
-                                  select new
-                                  {
-                                      d.CollectionAbbrv,
-                                      d.FileSpecName,
-                                      d.FileSpecNum,
-                                      d.DEName,
-                                      d.IsDatacollEnabledLEA,
-                                      d.IsDatacollEnabledSCH,
-                                      d.IsDatacollEnabledSEA,
-                                      d.TableName,
-                                      d.YearAbbrv,
-                                      d.YearName,
-                                      d.YearValue,
-                                      d.DGName,
-                                      d.ElectronicFileDesc
-                                  };
-
-            var qry_noCSFSpecs_dist1 = qry_noCSFSpecs1.Select(a => new
-            {
-                a.FileSpecName,
-                a.FileSpecNum,
-                a.YearValue,
-                a.IsDatacollEnabledLEA,
-                a.IsDatacollEnabledSCH,
-                a.IsDatacollEnabledSEA,
-                a.TableName,
-                a.DGName,
-                a.ElectronicFileDesc
-            }).Distinct().ToList();
-
-
-            foreach (var csi in qry_noCSFSpecs_dist1)
-            {
-
-                //var cscode = "CSA";
-                //var deName = "Category Set A";
-                var cscode = "TOT";
-                var deName = "Total of the Education Unit";
-                //cscode = cscode.Length > 50 ? csi.DEName.Substring(0, 50-(csi.DEAbbr.Length+2)) + "-" + csi.DEAbbr : cscode;
-                var genReportId = repInfo.Where(a => a.ReportCode == csi.FileSpecNum).Select(a => a.GenerateReportId).FirstOrDefault();
-                //deName = genReportId == 0 ? deName+" - "+csi.FileSpecNum : deName;
-                //cscode = genReportId == 0 ? cscode + " - " + csi.FileSpecNum + "-NOgenReportId" : cscode;
-                //genReportId = genReportId == 0 ? 116 : genReportId;
-
-
-                /////////
-
-                if (genReportId == 0)
-                {
-                    var generateReport = new GenerateReport()
-                    {
-                        GenerateReportControlTypeId = 2,
-                        GenerateReportTypeId = 3,
-                        IsActive = true,
-                        ReportCode = csi.FileSpecNum,
-                        ReportName = string.Concat(csi.FileSpecNum, ": ", csi.FileSpecName),
-                        ReportShortName = csi.FileSpecNum,
-                        ReportTypeAbbreviation = csi.ElectronicFileDesc,
-                        ShowCategorySetControl = true,
-                        ShowData = true,
-                        ShowFilterControl = false,
-                        ShowGraph = false,
-                        ShowSubFilterControl = false,
-                        IsLocked = false,
-                        UseLegacyReportMigration = true
-                    };
-
-                    _appDbContext.GenerateReports.Add(generateReport);
-                    _appDbContext.SaveChanges();
-
-                    genReportId = generateReport.GenerateReportId;
-                }
-
-                var tableType = tableTypes.FirstOrDefault(tt => tt.TableTypeAbbrv == csi.TableName);
-
-                if (tableType == null)
-                {
-                    // EdFactsTableTypeId isn't in the JSON package, autoincrementing to next based on existing max
-                    tableType = new TableType()
-                    {
-                        TableTypeAbbrv = csi.TableName,
-                        TableTypeName = csi.DGName,
-                        EdFactsTableTypeId = _appDbContext.TableTypes.Max(m => m.EdFactsTableTypeId) + 1
-                    };
-
-                    _appDbContext.TableTypes.Add(tableType);
-                    _appDbContext.SaveChanges();
-                }
-
-                /////////
-
-                if (csi.FileSpecNum == "190")
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode;
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 1112;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId;
-                    _appDbContext.CategorySets.Add(cs);
-                    return;
-                }
-
-                if (csi.FileSpecNum == "196")
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode;
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 1182;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId;
-                    _appDbContext.CategorySets.Add(cs);
-                    return;
-                }
-
-                if (csi.IsDatacollEnabledSEA == 1)
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode;
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 1;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId;
-                    _appDbContext.CategorySets.Add(cs);
-
-                    //KeyValuePair<string, int> deID = new KeyValuePair<string, int>(csi.DEName, id);
-                    //catSetDBInfo.Add(deID);
-                    ////catSetDBInfo.Add(csi.DEName, id);
-                }
-
-                if (csi.IsDatacollEnabledLEA == 1)
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode; // Change after talkig to Team
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 2;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId; // Defaulted to 21. Check with Team.
-                    _appDbContext.CategorySets.Add(cs);
-
-                    //KeyValuePair<string, int> deID = new KeyValuePair<string, int>(csi.DEName, id);
-                    //catSetDBInfo.Add(deID);
-                    ////catSetDBInfo.Add(csi.DEName, id);
-                }
-
-                if (csi.IsDatacollEnabledSCH == 1)
-                {
-                    CategorySet cs = new CategorySet();
-                    cs.CategorySetCode = cscode; // Change after talkig to Team
-                    cs.CategorySetName = deName;
-                    cs.CategorySetSequence = null;
-                    cs.OrganizationLevelId = 3;
-                    cs.SubmissionYear = csi.YearValue.ToString();
-                    cs.TableTypeId = tableType.TableTypeId;
-                    cs.GenerateReportId = genReportId;
-                    _appDbContext.CategorySets.Add(cs);
-
-                    //KeyValuePair<string, int> deID = new KeyValuePair<string, int>(csi.DEName, id);
-                    //catSetDBInfo.Add(deID);
-                    ////catSetDBInfo.Add(csi.DEName, id);
-                }
-
-            }
-
-            _appDbContext.SaveChanges();
-
-            #endregion
-
-        }
-
-        public void populateCatInfoData(string collectionAbbrv, string dataSetAbbrv, string versionNum, string fqYrName, List<DataSetYearVersionDetailsByAllAbbrv> DSYVrdetail)
+        private void populateCatInfoData(string collectionAbbrv, string dataSetAbbrv, string versionNum, string fqYrName, List<DataSetYearVersionDetailsByAllAbbrv> DSYVrdetail)
         {
 
             IQueryable<GenerateReport> genRep = _appDbContext.GenerateReports;
@@ -2394,69 +1292,7 @@ namespace generate.infrastructure.Services
 
         }
 
-        public void DelandPopulateFSLayoutdata(string collectionAbbrv, string dataSetAbbrv, string versionNum, string fqYrName)
-        {
-
-            var edfacts1 = string.Empty;
-            if (_useWSforFSMetaUpd)
-            {
-
-                string fsLayoutURL = _fsWSURL + layoutSubdir + "?collectionAbbrv={0}&dataSetAbbrv={1}&yearAbbrv={2}";
-                fsLayoutURL = string.Format(fsLayoutURL, collectionAbbrv, dataSetAbbrv, fqYrName);
-
-                var client1 = new RestClient(new RestClientOptions(new Uri(fsLayoutURL)));
-                var request1 = new RestRequest("", Method.Get);
-                var response1 = client1.Execute(request1);
-
-                var detailWrapperResponse = JsonConvert.DeserializeObject<dynamic>(response1.Content);
-                string detailDownloadUrl = (string)detailWrapperResponse.downloadUrl;
-
-                var downloadClient1 = new RestClient(new RestClientOptions(new Uri(detailDownloadUrl)));
-                var downloadRequest1 = new RestRequest("", Method.Get);
-                var downloadResponse1 = downloadClient1.Execute(downloadRequest1);
-
-                edfacts1 = downloadResponse1.Content;
-                edfacts1 = edfacts1.Replace("{\"DataSetYearVersionFSLayoutDetails\":", "").Replace("]}", "]");
-
-            }
-            else
-            {
-
-                var filename = dataSetAbbrv == "ESS" ? _fsMetaESSLayoutFileName : dataSetAbbrv == "CHRTR" ? _fsMetaCHRLayoutFileName : "";
-                var fileloc = _fsMetaFileLoc + "\\" + filename; //_fsMetaCHRDetailFileName;
-
-                using (StreamReader r = new StreamReader(fileloc))
-                {
-                    edfacts1 = r.ReadToEnd();
-                    edfacts1 = edfacts1.Replace("{\"DataSetYearVersionFSLayoutDetails\":", "").Replace("]}", "]");
-                }
-
-            }
-
-            List<DataSetYearVersionFSLayoutDetailsByAllAbbrv> DSYVrFSLay = JsonConvert.DeserializeObject<List<DataSetYearVersionFSLayoutDetailsByAllAbbrv>>(edfacts1);
-
-
-            /* ****** Basic Year Check ****** */
-            string fsLayYear = ((int.Parse(DSYVrFSLay.Select(a => a.YearName.Replace("SY ", "").Substring(0, 4)).FirstOrDefault())) + 1).ToString();
-            string submissionYear = fqYrName.Split('-')[1].ToString();
-            if (fsLayYear != submissionYear)
-            {
-                var err = " FSLayout Year does not match FS Metadata Year for {0} DataSet. FSLayoutYear : {1} ; FSMetaYear : {2} .";
-                err = string.Format(err, dataSetAbbrv, fsLayYear, submissionYear);
-                throw new Exception(err);
-            }
-
-            // delete FS data in specific Year
-            DeleteFSLayoutInfo(submissionYear, DSYVrFSLay);
-            populateFSLayout(DSYVrFSLay);
-            // Populate FS data in specific Year
-
-            //if (dataSetAbbrv == "ESS") { bkESSFLay = edfacts1; }
-            //else if (dataSetAbbrv == "CHRTR") { bkCHRFLay = edfacts1; }
-
-        }
-
-        public void DeleteFSLayoutInfo(string year1, List<DataSetYearVersionFSLayoutDetailsByAllAbbrv> DSYVrFSLay)
+        private void DeleteFSLayoutInfo(string year1, List<DataSetYearVersionFSLayoutDetailsByAllAbbrv> DSYVrFSLay)
         {
 
             //DSYVrFSLay = JsonConvert.DeserializeObject<List<DataSetYearVersionFSLayoutDetailsByAllAbbrv>>(edfacts);
@@ -2581,7 +1417,7 @@ namespace generate.infrastructure.Services
 
         }
 
-        public void populateFSLayout(List<DataSetYearVersionFSLayoutDetailsByAllAbbrv> DSYVrFSLay)
+        private void populateFSLayout(List<DataSetYearVersionFSLayoutDetailsByAllAbbrv> DSYVrFSLay)
         {
 
             try
@@ -2903,7 +1739,7 @@ namespace generate.infrastructure.Services
 
         }
 
-        public bool checkPrevPopFSMetaYrandVers(bool IsESSDS, string year)
+        private bool checkPrevPopFSMetaYrandVers(bool IsESSDS, string year)
         {
 
             IQueryable<GenerateConfiguration> gc = _appDbContext.GenerateConfigurations
@@ -2959,7 +1795,7 @@ namespace generate.infrastructure.Services
             }
         }
 
-        public void UpdPopFSMetaYrandVersinGenConfig(bool IsESSDS, string year, int vers)
+        private void UpdPopFSMetaYrandVersinGenConfig(bool IsESSDS, string year, int vers)
         {
 
             IQueryable<GenerateConfiguration> gc = _appDbContext.GenerateConfigurations
@@ -2987,7 +1823,7 @@ namespace generate.infrastructure.Services
 
         }
 
-        public bool checkDataMigration(string dataMigrationStatusName, string dataMigrationTypeName)
+        private bool checkDataMigration(string dataMigrationStatusName, string dataMigrationTypeName)
         {
 
             IQueryable<DataMigration> dm = _appDbContext.DataMigrations.Include("DataMigrationStatus").Include("DataMigrationType");
@@ -3000,7 +1836,7 @@ namespace generate.infrastructure.Services
 
         }
 
-        public void UpdateKeyinGenConfig(string key, string log)
+        private void UpdateKeyinGenConfig(string key, string log)
         {
 
             IQueryable<GenerateConfiguration> gc = _appDbContext.GenerateConfigurations

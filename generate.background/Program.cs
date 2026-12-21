@@ -115,7 +115,6 @@ builder.Services.AddScoped<IStagingTestDataProfile, StagingTestDataProfile>();
 // Services            
 builder.Services.AddScoped<IMigrationService, MigrationService>();
 builder.Services.AddScoped<IAppUpdateService, AppUpdateService>();
-builder.Services.AddScoped<IFSMetadataUpdateService, MetadataUpdateService>();
 builder.Services.AddHangfireServer();
 
 // Repositories
@@ -174,6 +173,17 @@ app.UseHangfireDashboard("", new DashboardOptions
     Authorization = new[] { new AuthorizationFilter() },
     AppPath = null
 });
+
+// Older versions could schedule a recurring metadata refresh under this id. The method it ran no longer
+// exists, so remove the job wherever it is still registered.
+try
+{
+    RecurringJob.RemoveIfExists("FSmetaServc");
+}
+catch (Exception ex)
+{
+    Log.Warning(ex, "Could not remove the retired FSmetaServc recurring job");
+}
 
 try
 {

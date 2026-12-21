@@ -67,6 +67,7 @@ builder.Logging.AddSerilog(new LoggerConfiguration()
 builder.Services.AddControllersWithViews();
 builder.Services.AddOptions();
 builder.Services.Configure<AppSettings>(builder.Configuration.GetSection("AppSettings"));
+builder.Services.Configure<MetadataUpdateOptions>(builder.Configuration.GetSection("AppSettings"));
 
 // Add MVC
 builder.Services.AddMvc()

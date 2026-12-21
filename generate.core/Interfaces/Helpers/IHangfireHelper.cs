@@ -18,9 +18,5 @@ namespace generate.core.Interfaces.Helpers
 
         void TriggerSiteUpdate(string sourcePath, string appFolderName, string legacyDestinationPath = null);
 
-        void StartFSRecurringJobs(bool _useWSforFSMetaUpd, string _fsWSURL, string _fsMetaFileLoc, string _fsMetaESSDetailFileName, string _fsMetaCHRDetailFileName, string _fsMetaESSLayoutFileName, string _fsMetaCHRLayoutFileName, string _bkfsMetaFileLoc, bool _reloadFromBackUp, string cronExpr);
-
-        void fsMetaRefresh(bool _useWSforFSMetaUpd, string _fsWSURL, string _fsMetaFileLoc, string _fsMetaESSDetailFileName, string _fsMetaCHRDetailFileName, string _fsMetaESSLayoutFileName, string _fsMetaCHRLayoutFileName, string _bkfsMetaFileLoc, bool _reloadFromBackUp);
-
     }
 }

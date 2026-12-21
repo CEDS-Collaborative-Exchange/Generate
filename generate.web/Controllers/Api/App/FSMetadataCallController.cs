@@ -1,25 +1,13 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using generate.infrastructure.Contexts;
-using generate.core.Models.App;
-using generate.core.Interfaces.Services;
-using System;
-using generate.core.ViewModels.App;
-using System.Threading.Tasks;
-using generate.core.Models.RDS;
-using System.Linq;
-using System.Collections.Generic;
-using generate.core.Dtos.App;
-using Microsoft.EntityFrameworkCore;
+﻿using generate.core.Config;
 using generate.core.Interfaces.Repositories.App;
-using generate.core.Interfaces.Repositories.RDS;
-using RestSharp;
-using Microsoft.Extensions.Options;
-using generate.core.Config;
-using System.Threading;
-using System.Configuration;
-using Microsoft.Extensions.Configuration;
-using System.Net;
+using generate.core.Interfaces.Services;
+using generate.core.Models.App;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace generate.web.Controllers.Api.App
 {
@@ -29,90 +17,46 @@ namespace generate.web.Controllers.Api.App
     [Authorize]
     public class FSMetadataCallController : Controller
     {
-
         private readonly IAppRepository _appRepository;
-        private readonly IFSMetadataUpdateService _FSMetadataUpdate;
-        private readonly bool _useWSforFSMetaUpd;
-        private readonly string _fsWSURL;
-        private readonly string _fsApiKey;
-        private readonly string _fsMetaFileLoc;
-        private readonly string _fsMetaESSDetailFileName;
-        private readonly string _fsMetaCHRDetailFileName;
-        private readonly string _fsMetaESSLayoutFileName;        
-        private readonly string _fsMetaCHRLayoutFileName;
+        private readonly IFSMetadataUpdateService _metadataUpdateService;
+        private readonly MetadataUpdateOptions _options;
 
-        public FSMetadataCallController
-        (
+        public FSMetadataCallController(
             IAppRepository appRepository,
-            IFSMetadataUpdateService fsMetadataUpdate,
-            IConfiguration configuration
-        )
+            IFSMetadataUpdateService metadataUpdateService,
+            IOptions<MetadataUpdateOptions> options)
         {
-
             _appRepository = appRepository;
-            _FSMetadataUpdate = fsMetadataUpdate;
-
-            IConfigurationSection appSettings = configuration.GetSection("appSettings");
-            _useWSforFSMetaUpd = appSettings.GetValue<bool>("useWSforFSMetaUpd");
-            _fsWSURL = appSettings.GetValue<string>("fsWSURL");
-            _fsApiKey = appSettings.GetValue<string>("metadataApiKey");
-            _fsMetaFileLoc = appSettings.GetValue<string>("fsMetaFileLoc");
-            _fsMetaESSDetailFileName = appSettings.GetValue<string>("fsMetaESSDetailFileName");
-            _fsMetaCHRDetailFileName = appSettings.GetValue<string>("fsMetaCHRDetailFileName");
-            _fsMetaESSLayoutFileName = appSettings.GetValue<string>("fsMetaESSLayoutFileName");
-            _fsMetaCHRLayoutFileName = appSettings.GetValue<string>("fsMetaCHRLayoutFileName");
+            _metadataUpdateService = metadataUpdateService;
+            _options = options.Value;
         }
 
         [HttpGet("fsservc/{SelSchYear}")]
         public async Task<IActionResult> callfsMetaServ(string SelSchYear)
         {
-
-            this._FSMetadataUpdate.useWSforFSMetaUpd = _useWSforFSMetaUpd;
-            this._FSMetadataUpdate.fsWSURL = _fsWSURL;
-            this._FSMetadataUpdate.metadataApiKey = _fsApiKey;
-            this._FSMetadataUpdate.fsMetaFileLoc = _fsMetaFileLoc;
-            this._FSMetadataUpdate.fsMetaESSDetailFileName = _fsMetaESSDetailFileName;
-            this._FSMetadataUpdate.fsMetaCHRDetailFileName = _fsMetaCHRDetailFileName;
-            this._FSMetadataUpdate.fsMetaESSLayoutFileName = _fsMetaESSLayoutFileName;
-            this._FSMetadataUpdate.fsMetaCHRLayoutFileName = _fsMetaCHRLayoutFileName;
-            this._FSMetadataUpdate.selSchYr = (SelSchYear == "undefined" || !_useWSforFSMetaUpd) ? string.Empty : SelSchYear;
-
-            await Task.FromResult(this._FSMetadataUpdate.callInitFSmetaServc());
-
+            // The outcome is recorded in the "Metadata" configuration keys, which the page polls through getMetadataStatus.
+            await _metadataUpdateService.UpdateMetadataAsync(SelSchYear);
             return Ok();
-
         }
 
         [HttpGet("getMetadataStatus")]
         public JsonResult getMetadataStatus()
         {
-           List<GenerateConfiguration> metadataConfig = _appRepository.GetAll<GenerateConfiguration>(0, 0).Where(t => t.GenerateConfigurationCategory == "Metadata").ToList();
-           return Json(metadataConfig);
+            List<GenerateConfiguration> metadataConfig = _appRepository.GetAll<GenerateConfiguration>(0, 0).Where(t => t.GenerateConfigurationCategory == "Metadata").ToList();
+            return Json(metadataConfig);
         }
 
         [HttpGet("getlatestSYs")]
-        public async Task<string> getlatestSYs()
+        public string getlatestSYs()
         {
-
-            this._FSMetadataUpdate.useWSforFSMetaUpd = _useWSforFSMetaUpd;
-            this._FSMetadataUpdate.fsWSURL = _fsWSURL;
-            this._FSMetadataUpdate.metadataApiKey = _fsApiKey;
-            this._FSMetadataUpdate.fsMetaFileLoc = _fsMetaFileLoc;
-            this._FSMetadataUpdate.fsMetaESSDetailFileName = _fsMetaESSDetailFileName;
-            this._FSMetadataUpdate.fsMetaCHRDetailFileName = _fsMetaCHRDetailFileName;
-            this._FSMetadataUpdate.fsMetaESSLayoutFileName = _fsMetaESSLayoutFileName;
-            this._FSMetadataUpdate.fsMetaCHRLayoutFileName = _fsMetaCHRLayoutFileName;
-
-            return await Task.FromResult(this._FSMetadataUpdate.GetLatestSYs());
-      
-
+            return _metadataUpdateService.GetLatestSYs();
         }
 
+        /// <summary>"True" when the metadata is read from package files rather than the web service.</summary>
         [HttpGet("getMetaUplFlag")]
-        public async Task<string> getMetaUplFlag()
+        public string getMetaUplFlag()
         {
-            return await Task.FromResult("\""+(!_useWSforFSMetaUpd).ToString()+"\"");
+            return "\"" + (!_options.UseWebService).ToString() + "\"";
         }
-
     }
 }

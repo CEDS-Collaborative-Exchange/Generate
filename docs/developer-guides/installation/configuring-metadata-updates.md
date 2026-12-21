@@ -19,17 +19,17 @@ To configure metadata updates via the EMDR Web Service API, modify the following
     ```json
     "useWSforFSMetaUpd": "true"
     ```
-2.  **fsWSURL**: If the web service is being used for metadata updates, set this to the following URL:
+2.  **fsWSURL**: If the web service is being used for metadata updates, set this to the base URL of the web service, ending in a slash. Generate adds the request for each data set and school year itself.
 
     ```json
-    "fsWSURL": "https://il96nnsqbe.execute-api.us-east-1.amazonaws.com/api/DataSetYearVersionByAllAbbrvExt?collectionAbbrv=EDFACTS&dataSetAbbrv=CHRTR&yearAbbrv=2025-2026"
+    "fsWSURL": "https://w1st3s2lpd.execute-api.us-east-1.amazonaws.com/api/"
     ```
 
 ***
 
 ### **Metadata Update Using Files Stored on the Server**
 
-If metadata updates are performed using files stored on the server, configure the following settings:
+If metadata updates are performed using files stored on the server, set **useWSforFSMetaUpd** to `"false"` and configure the following settings. Generate reads the school year from the files, so the folder should hold one school year's package for each data set:
 
 1.  **fsMetaFileLoc**: Set this to the directory path where the metadata file is stored.
 
@@ -58,21 +58,6 @@ If metadata updates are performed using files stored on the server, configure th
     ```
 
 ***
-
-### **Backup and Recovery**
-
-To handle metadata update failures and ensure data integrity, configure backup and recovery settings:
-
-1.  **bkfsMetaFileLoc**: Set this to the directory path where the backup metadata file is stored.
-
-    ```json
-    "bkfsMetaFileLoc": "<Your Backup File Location>"
-    ```
-2.  **reloadFromBackUp**: Set this to `"true"` to automatically reload metadata from the backup file if the primary metadata update process fails.
-
-    ```json
-    "reloadFromBackUp": "true"
-    ```
 
 ### Refreshing Metadata
 
