@@ -106,10 +106,20 @@ namespace generate.infrastructure.Services
                 _logger.LogCritical("----- END -----");
                 _logger.LogCritical("");
 
+                // Rows from the rolled-back load are still tracked; drop them so recording the failure saves only that.
+                _appDbContext.ChangeTracker.Clear();
+
                 var status = "The Metadata Update failed. The last attempt was on " + time.ToString() + ". Please see Log ID: " + logid + ". To retrieve the metadata file and manually process it, navigate to the File Storage page in GitBook at https://center-for-the-integration-of-id.gitbook.io/generate-documentation/developer-guides/installation/upgrade/generate-file-storage";
 
-                SetConfiguration(LastRunLogKey, status);
-                SetConfiguration(StatusKey, StatusFailed);
+                try
+                {
+                    SetConfiguration(LastRunLogKey, status);
+                    SetConfiguration(StatusKey, StatusFailed);
+                }
+                catch (Exception statusError)
+                {
+                    _logger.LogCritical(statusError, "Log ID: {LogId}. The failed metadata update could not be recorded.", logid);
+                }
 
                 return "FS Metadata population FAILED. Log ID: " + logid + ". Please contact your admin.";
             }
@@ -153,20 +163,34 @@ namespace generate.infrastructure.Services
             List<DataSetYearVersionFSLayoutDetailsByAllAbbrv> layout = await _metadataSource.GetLayoutAsync(dataSetAbbrv, schoolYearName, cancellationToken);
             CheckLayoutYear(dataSetAbbrv, submissionYear.ToString(), layout);
 
-            var categoryWriter = new CategoryMetadataWriter(_appDbContext);
-            categoryWriter.DeleteCategorySets(details, submissionYear.ToString());
-            foreach (var category in categoryWriter.Write(details))
+            // The deletes, writes, loaded-year record and view definitions commit together, so a failure part way
+            // leaves the data set's previous metadata in place. Disposing the transaction without committing rolls
+            // it back. App.UpdateViewDefinitions runs on the same context and so joins this transaction.
+            Dictionary<string, string> newCategories;
+            await using (var transaction = await _appDbContext.Database.BeginTransactionAsync(cancellationToken))
+            {
+                var categoryWriter = new CategoryMetadataWriter(_appDbContext);
+                categoryWriter.DeleteCategorySets(details, submissionYear.ToString());
+                newCategories = categoryWriter.Write(details);
+
+                var layoutWriter = new FileLayoutWriter(_appDbContext);
+                layoutWriter.DeleteFileSubmissions(layout, submissionYear.ToString());
+                layoutWriter.Write(layout, submissionYear.ToString());
+
+                SetConfiguration(dataSetKey, submissionYear + SplitKey + version);
+
+                _appRepository.UpdateViewDefinitions();
+
+                await transaction.CommitAsync(cancellationToken);
+            }
+
+            // The next data set's writers load their own lookups; stop tracking this one's rows.
+            _appDbContext.ChangeTracker.Clear();
+
+            foreach (var category in newCategories)
             {
                 _newCategories.TryAdd(category.Key, category.Value);
             }
-
-            var layoutWriter = new FileLayoutWriter(_appDbContext);
-            layoutWriter.DeleteFileSubmissions(layout, submissionYear.ToString());
-            layoutWriter.Write(layout, submissionYear.ToString());
-
-            SetConfiguration(dataSetKey, submissionYear + SplitKey + version);
-
-            _appRepository.UpdateViewDefinitions();
             return true;
         }
 
