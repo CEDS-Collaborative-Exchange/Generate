@@ -4,10 +4,12 @@ using generate.core.Interfaces.Repositories.App;
 using generate.core.Interfaces.Repositories.RDS;
 using generate.core.Interfaces.Services;
 using generate.infrastructure.Services;
+using generate.infrastructure.Services.Metadata;
 using Hangfire;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System;
+using System.Threading;
 
 namespace generate.infrastructure.Helpers
 {
@@ -91,6 +93,13 @@ namespace generate.infrastructure.Helpers
         {
             BackgroundJob.Enqueue<IAppUpdateService>(x =>
                 x.ExecuteSiteUpdate(sourcePath, appFolderName, legacyDestinationPath)
+            );
+        }
+
+        public void TriggerMetadataUpdate(string requestedSchoolYear)
+        {
+            BackgroundJob.Enqueue<MetadataUpdateJob>(x =>
+                x.Run(requestedSchoolYear, CancellationToken.None)
             );
         }
     }

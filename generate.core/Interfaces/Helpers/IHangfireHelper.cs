@@ -18,5 +18,8 @@ namespace generate.core.Interfaces.Helpers
 
         void TriggerSiteUpdate(string sourcePath, string appFolderName, string legacyDestinationPath = null);
 
+        /// <summary>Queues a metadata update for the submission year, such as "2026".</summary>
+        void TriggerMetadataUpdate(string requestedSchoolYear);
+
     }
 }

@@ -17,6 +17,20 @@ namespace generate.core.Interfaces.Services
         /// <returns>The status message that was recorded.</returns>
         Task<string> UpdateMetadataAsync(string requestedSchoolYear, CancellationToken cancellationToken = default);
 
+        /// <summary>
+        /// Records that an update has been queued, so the Metadata page shows it as processing
+        /// until the background job starts and records its own progress.
+        /// </summary>
+        void MarkQueued();
+
+        /// <summary>
+        /// Marks an update still recorded as processing as failed. Call when no update can be
+        /// running, such as at background service startup, so an update cut off part way (its
+        /// changes already rolled back) does not leave the status stuck at processing.
+        /// </summary>
+        /// <returns>True when a processing status was replaced.</returns>
+        bool RecoverInterruptedUpdate();
+
         /// <summary>The current submission year and the two before it, as a JSON array.</summary>
         string GetLatestSYs();
     }

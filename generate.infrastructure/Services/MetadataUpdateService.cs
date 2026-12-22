@@ -55,7 +55,14 @@ namespace generate.infrastructure.Services
         {
             try
             {
-                if (IsReportMigrationRunning()) { return "Data Migration is in progress. Please retry in 1 hour."; }
+                if (IsReportMigrationRunning())
+                {
+                    // Record it, as the page shows the recorded status rather than this return value.
+                    const string migrationRunning = "Data Migration is in progress. Please retry in 1 hour.";
+                    SetConfiguration(LastRunLogKey, migrationRunning);
+                    SetConfiguration(StatusKey, StatusFailed);
+                    return migrationRunning;
+                }
 
                 SetConfiguration(LastRunLogKey, "The metadata is currently being processed.");
                 SetConfiguration(StatusKey, StatusProcessing);
@@ -244,6 +251,22 @@ namespace generate.infrastructure.Services
                 row.GenerateConfigurationValue = value;
             }
             _appDbContext.SaveChanges();
+        }
+
+        public void MarkQueued()
+        {
+            SetConfiguration(LastRunLogKey, "The metadata update is queued and will start shortly.");
+            SetConfiguration(StatusKey, StatusProcessing);
+        }
+
+        public bool RecoverInterruptedUpdate()
+        {
+            if (!string.Equals(GetConfiguration(StatusKey), StatusProcessing, StringComparison.OrdinalIgnoreCase)) { return false; }
+
+            SetConfiguration(LastRunLogKey, "The last metadata update was interrupted before it finished on " + DateTime.Now.ToString()
+                + ". No changes from it were kept. Please run the update again.");
+            SetConfiguration(StatusKey, StatusFailed);
+            return true;
         }
 
         public string GetLatestSYs()

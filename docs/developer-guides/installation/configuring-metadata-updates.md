@@ -6,7 +6,7 @@ description: >-
 
 # Configuring Metadata Updates
 
-The settings are adjusted in the `appsettings.json` file, which controls the Generate Web application for fetching and updating metadata.
+The metadata update runs in the Generate Background application, so the settings below are adjusted in its `appsettings.json` file. The folder for the file-based update must also be on the Background server.
 
 ***
 
@@ -66,6 +66,8 @@ To refresh metadata directly from the Generate UI, follow these quick steps:
 1. Navigate to the gear icon in the top-right corner of the screen.
 2. Select "Metadata" from the dropdown menu.
 3. Click on the **Refresh Metadata** button to initiate the update.
+
+The update is queued in the Generate Background application and the page shows its progress, so you can leave the page while it runs. Only one update runs at a time; a second one waits for the first. If the Background application stops part way through, the update's changes are rolled back and the page shows the update as interrupted once the application restarts.
 
 For more in-depth instructions, refer to the full metadata management guide.
 
