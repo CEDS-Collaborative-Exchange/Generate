@@ -11,6 +11,9 @@ using generate.testdata.DataGenerators;
 using generate.testdata.Interfaces;
 using generate.testdata.Profiles;
 using generate.infrastructure.Services;
+using generate.infrastructure.Services.Metadata;
+using generate.core.Config;
+using Microsoft.Extensions.Options;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -102,6 +105,12 @@ namespace generate.web.Config
             services.AddScoped<IRDSDataMigrationService, RDSDataMigrationService>();
             services.AddScoped<IStateDefinedReportService, StateDefinedReportService>();
             services.AddScoped<IFSMetadataUpdateService, MetadataUpdateService>();
+            services.AddHttpClient<WebServiceMetadataSource>(client => client.Timeout = TimeSpan.FromMinutes(10));
+            services.AddScoped<FileMetadataSource>();
+            services.AddScoped<IMetadataSource>(provider =>
+                provider.GetRequiredService<IOptions<MetadataUpdateOptions>>().Value.UseWebService
+                    ? provider.GetRequiredService<WebServiceMetadataSource>()
+                    : provider.GetRequiredService<FileMetadataSource>());
             services.AddScoped<IAboutService, AboutService>();
         }
 
