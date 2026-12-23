@@ -15,9 +15,6 @@ BEGIN
 	IF OBJECT_ID('tempdb..#C052Staging') IS NOT NULL
 	DROP TABLE #C052Staging
 
-	IF OBJECT_ID('tempdb..#TempRacesUpdate') IS NOT NULL
-	DROP TABLE #TempRacesUpdate
-
 	IF OBJECT_ID('tempdb..#SEA_CSA') IS NOT NULL
 	DROP TABLE #SEA_CSA
 	IF OBJECT_ID('tempdb..#SEA_ST1') IS NOT NULL
@@ -161,6 +158,18 @@ BEGIN
 		OR sop.OrganizationIdentifier IS NULL
 
 
+	--Get one race per student/LEA/School, using the same view as the migration.
+	--Load it into an indexed temp table first, joining directly to the view is very slow.
+	IF OBJECT_ID('tempdb..#vwUnduplicatedRaceMap') IS NOT NULL
+	DROP TABLE #vwUnduplicatedRaceMap
+
+	SELECT *
+	INTO #vwUnduplicatedRaceMap
+	FROM RDS.vwUnduplicatedRaceMap
+	WHERE SchoolYear = @SchoolYear
+
+	CREATE CLUSTERED INDEX ix_tempvwUnduplicatedRaceMap ON #vwUnduplicatedRaceMap (StudentIdentifierState, LeaIdentifierSeaAccountability, SchoolIdentifierSea, RaceMap)
+
 	--Get the data needed for the tests
 	SELECT  
 		ske.StudentIdentifierState,
@@ -171,20 +180,20 @@ BEGIN
 		rgls.GradeLevelCode AS GradeLevel,
 		CASE
 			WHEN ske.HispanicLatinoEthnicity = 1 THEN 'HI7' 
-			WHEN spr.RaceType = 'AmericanIndianorAlaskaNative' THEN 'AM7'
-			WHEN spr.RaceType = 'Asian' THEN 'AS7'
-			WHEN spr.RaceType = 'BlackorAfricanAmerican' THEN 'BL7'
-			WHEN spr.RaceType = 'NativeHawaiianorOtherPacificIslander' THEN 'PI7'
-			WHEN spr.RaceType = 'White' THEN 'WH7'
-			WHEN spr.RaceType = 'TwoorMoreRaces' THEN 'MU7'
-			WHEN spr.RaceType = 'AmericanIndianorAlaskaNative_1' THEN 'AM7'
-			WHEN spr.RaceType = 'Asian_1' THEN 'AS7'
-			WHEN spr.RaceType = 'BlackorAfricanAmerican_1' THEN 'BL7'
-			WHEN spr.RaceType = 'NativeHawaiianorOtherPacificIslander_1' THEN 'PI7'
-			WHEN spr.RaceType = 'White_1' THEN 'WH7'
-			WHEN spr.RaceType = 'TwoorMoreRaces_1' THEN 'MU7'
-			WHEN spr.RaceType = 'DemographicRaceTwoOrMoreRaces' THEN 'MU7'
-			WHEN spr.RaceType = 'DemographicRaceTwoOrMoreRaces_1' THEN 'MU7'
+			WHEN spr.RaceMap = 'AmericanIndianorAlaskaNative' THEN 'AM7'
+			WHEN spr.RaceMap = 'Asian' THEN 'AS7'
+			WHEN spr.RaceMap = 'BlackorAfricanAmerican' THEN 'BL7'
+			WHEN spr.RaceMap = 'NativeHawaiianorOtherPacificIslander' THEN 'PI7'
+			WHEN spr.RaceMap = 'White' THEN 'WH7'
+			WHEN spr.RaceMap = 'TwoorMoreRaces' THEN 'MU7'
+			WHEN spr.RaceMap = 'AmericanIndianorAlaskaNative_1' THEN 'AM7'
+			WHEN spr.RaceMap = 'Asian_1' THEN 'AS7'
+			WHEN spr.RaceMap = 'BlackorAfricanAmerican_1' THEN 'BL7'
+			WHEN spr.RaceMap = 'NativeHawaiianorOtherPacificIslander_1' THEN 'PI7'
+			WHEN spr.RaceMap = 'White_1' THEN 'WH7'
+			WHEN spr.RaceMap = 'TwoorMoreRaces_1' THEN 'MU7'
+			WHEN spr.RaceMap = 'DemographicRaceTwoOrMoreRaces' THEN 'MU7'
+			WHEN spr.RaceMap = 'DemographicRaceTwoOrMoreRaces_1' THEN 'MU7'
 		END AS RaceEdFactsCode,
 		CASE ske.Sex
 				WHEN 'Male' THEN 'M'
@@ -201,65 +210,14 @@ BEGIN
 			AND ske.GradeLevel = rgls.GradeLevelMap
 			AND rgls.GradeLevelTypeDescription = 'Entry Grade Level'
 
-		LEFT JOIN Staging.K12PersonRace spr
+		LEFT JOIN #vwUnduplicatedRaceMap spr
 			ON ske.SchoolYear = spr.SchoolYear
 			AND ske.StudentIdentifierState = spr.StudentIdentifierState
-			AND (ske.LEAIdentifierSeaAccountability = spr.LEAIdentifierSeaAccountability
-				OR ske.SchoolIdentifierSea = spr.SchoolIdentifierSea)
-			AND spr.RecordStartDateTime is not null
-			AND @MemberDate BETWEEN spr.RecordStartDateTime AND ISNULL(spr.RecordEndDateTime, @SYEnd)
-			
+			AND ISNULL(ske.LEAIdentifierSeaAccountability, '') = ISNULL(spr.LeaIdentifierSeaAccountability, '')
+			AND ISNULL(ske.SchoolIdentifierSea, '') = ISNULL(spr.SchoolIdentifierSea, '')
+
 	WHERE @MemberDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEnd)
 	AND rgls.GradeLevelCode IN (SELECT GradeLevel FROM @GradesList)
-
-	--Handle the Race records to match the unduplicated code 
-	IF OBJECT_ID('tempdb..#tempRacesUpdate') IS NOT NULL
-		drop table #tempRacesUpdate
-
-	--Update #c052Staging records for the same Lea/School to Multiple 
-	SELECT 
-		StudentIdentifierState
-		, LeaIdentifierSeaAccountability
-		, SchoolIdentifierSea
-		, rdr.RaceCode
-		, SchoolYear
-	INTO #TempRacesUpdate
-	FROM (
-		SELECT 
-			StudentIdentifierState
-			, LeaIdentifierSeaAccountability
-			, SchoolIdentifierSea
-			, CASE 
-				WHEN COUNT(OutputCode) > 1 THEN 'TwoOrMoreRaces'
-				ELSE MAX(OutputCode)
-			END as RaceCode
-			, spr.SchoolYear
-		FROM Staging.K12PersonRace spr
-		JOIN Staging.SourceSystemReferenceData sssrd
-			ON spr.RaceType = sssrd.InputCode
-			AND spr.SchoolYear = sssrd.SchoolYear
-			AND sssrd.TableName = 'RefRace'
-		WHERE @MemberDate BETWEEN spr.RecordStartDateTime AND ISNULL(spr.RecordEndDateTime, @SYEnd)
-		AND	OutputCode NOT IN ('TwoOrMoreRaces', 'DemographicRaceTwoOrMoreRaces')
-		GROUP BY
-			StudentIdentifierState
-			, LeaIdentifierSeaAccountability
-			, SchoolIdentifierSea
-			, spr.SchoolYear
-	) AS stagingRaces
-	JOIN RDS.DimRaces rdr
-		ON stagingRaces.RaceCode = rdr.RaceCode
-	WHERE stagingRaces.RaceCode IN ('TwoOrMoreRaces', 'DemographicRaceTwoOrMoreRaces')
-
-	UPDATE stg 
-	SET RaceEdFactsCode = 'MU7'
-	FROM #c052Staging stg
-		INNER JOIN #TempRacesUpdate tru
-			ON stg.StudentIdentifierState = tru.StudentIdentifierState
-			AND stg.LeaIdentifierSeaAccountability = tru.LeaIdentifierSeaAccountability
-			AND stg.SchoolIdentifierSea = tru.SchoolIdentifierSea
-	WHERE stg.RaceEdFactsCode <> 'HI7'
-
 
 	-------------------------------------------------
 	-- Grades Offered
@@ -364,24 +322,14 @@ BEGIN
 		***********************************************************************/
 		SELECT
 			GradeLevel,
-			t.RaceEdFactsCode,
+			RaceEdFactsCode,
 			SexEdFactsCode,
 			COUNT(DISTINCT c.StudentIdentifierState) AS StudentCount
 		INTO #SEA_CSA
 		FROM #c052staging c
-			LEFT JOIN (select cs.StudentIdentifierState,
-							CASE WHEN isnull(rt.StudentIdentifierState, '') <> ''
-								THEN 'MU7'
-								ELSE cs.RaceEdFactsCode
-							END AS RaceEdFactsCode
-						from #c052Staging cs
-							left join #TempRacesUpdate rt 
-								on cs.StudentIdentifierState = rt.StudentIdentifierState
-						) t
-						on t.StudentIdentifierState = c.StudentIdentifierState 
 		GROUP BY 
 			GradeLevel,
-			t.RaceEdFactsCode,
+			RaceEdFactsCode,
 			SexEdFactsCode
 
 		INSERT INTO App.SqlUnitTestCaseResult (
@@ -538,23 +486,13 @@ BEGIN
 		***********************************************************************/
 		SELECT
 			GradeLevel,
-			t.RaceEdFactsCode,
+			RaceEdFactsCode,
 			COUNT(DISTINCT c.StudentIdentifierState) AS StudentCount
 		INTO #SEA_ST1
 		FROM #c052staging c
-			LEFT JOIN (select cs.StudentIdentifierState,
-							CASE WHEN isnull(rt.StudentIdentifierState, '') <> ''
-								THEN 'MU7'
-								ELSE cs.RaceEdFactsCode
-							END AS RaceEdFactsCode
-						from #c052Staging cs
-							left join #TempRacesUpdate rt 
-								on cs.StudentIdentifierState = rt.StudentIdentifierState
-						) t
-						on t.StudentIdentifierState = c.StudentIdentifierState 
 		GROUP BY 
 			GradeLevel,
-			t.RaceEdFactsCode
+			RaceEdFactsCode
 
 		INSERT INTO App.SqlUnitTestCaseResult (
 			[SqlUnitTestId]
@@ -845,23 +783,13 @@ BEGIN
 			SexEdFactsCode
 		***********************************************************************/
 		SELECT
-			t.RaceEdFactsCode,
+			RaceEdFactsCode,
 			SexEdFactsCode,
 			COUNT(DISTINCT c.StudentIdentifierState) AS StudentCount
 		INTO #SEA_ST3
 		FROM #c052staging c
-			LEFT JOIN (select cs.StudentIdentifierState,
-							CASE WHEN isnull(rt.StudentIdentifierState, '') <> ''
-								THEN 'MU7'
-								ELSE cs.RaceEdFactsCode
-							END AS RaceEdFactsCode
-						from #c052Staging cs
-							left join #TempRacesUpdate rt 
-								on cs.StudentIdentifierState = rt.StudentIdentifierState
-						) t
-						on t.StudentIdentifierState = c.StudentIdentifierState 
 		GROUP BY 
-			t.RaceEdFactsCode,
+			RaceEdFactsCode,
 			SexEdFactsCode
 
 		INSERT INTO App.SqlUnitTestCaseResult (
