@@ -95,9 +95,7 @@ BEGIN
 		INSERT INTO @GradesList VALUES ('UG')
 
 		IF @toggleAdultEd = 1
-		INSERT INTO @GradesList VALUES ('ABE')
-
-	-- No longer using #dimPeople temp table - direct join to DimPeople_Current
+		INSERT INTO @GradesList VALUES ('AE')
 
 	--Create the temp tables (and any relevant indexes) needed for this domain
 		SELECT *
@@ -177,8 +175,8 @@ BEGIN
 
 		INSERT INTO #Facts
 		SELECT DISTINCT
-			ske.Id											StagingId
-			, @SchoolYearId 									SchoolYearId
+			ske.Id														StagingId
+			, @SchoolYearId 											SchoolYearId
 			, @FactTypeId												FactTypeId
 			, ISNULL(rgls.DimGradeLevelId, -1)							GradeLevelId
 			, rda.DimAgeId												AgeId
