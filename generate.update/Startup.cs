@@ -65,7 +65,6 @@ namespace generate.update
 
             // Services
             services.AddScoped<IAppUpdateService, AppUpdateService>();
-            services.AddScoped<IFSMetadataUpdateService, MetadataUpdateService>();
 
             services.AddScoped<IHangfireHelper, HangfireHelper>();
             services.AddScoped<IFileSystem, FileSystem>();
