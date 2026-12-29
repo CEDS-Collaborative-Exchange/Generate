@@ -54,8 +54,6 @@ BEGIN
 		FROM RDS.DimSchoolYears
 		WHERE SchoolYear = @SchoolYear
 
-	-- No longer using #dimPeople temp table - direct join to DimPeople_Current
-
 	--Create the temp views (and any relevant indexes) needed for this domain
 	-- #vwAssessments
 		SELECT *
@@ -458,15 +456,16 @@ BEGIN
 		FROM Staging.K12Enrollment ske
 			JOIN RDS.DimSchoolYears rsy
 				ON ske.SchoolYear = rsy.SchoolYear AND rsy.SchoolYear = @SchoolYear
-		--demographics			
-			JOIN RDS.vwDimK12Demographics rdkd
- 				ON rsy.SchoolYear = rdkd.SchoolYear
-				AND ISNULL(ske.Sex, 'MISSING') = ISNULL(rdkd.SexMap, rdkd.SexCode)
 		--assessment results
 			JOIN #tempStagingAssessmentResults sar
 				ON ske.StudentIdentifierState 						= sar.StudentIdentifierState
 				AND ISNULL(ske.LEAIdentifierSeaAccountability,'') 	= ISNULL(sar.LeaIdentifierSeaAccountability,'')
 				AND ISNULL(ske.SchoolIdentifierSea,'') 				= ISNULL(sar.SchoolIdentifierSea,'')
+		--demographics			
+			JOIN RDS.vwDimK12Demographics rdkd
+				ON rsy.SchoolYear = rdkd.SchoolYear
+				AND ISNULL(ske.Sex, 'MISSING') = ISNULL(rdkd.SexMap, rdkd.SexCode)
+				AND sar.AssessmentAdministrationStartDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEndDate)				
 		--seas (rds)			
 			JOIN RDS.DimSeas rds
 				ON sar.AssessmentAdministrationStartDate BETWEEN rds.RecordStartDateTime AND ISNULL(rds.RecordEndDateTime, @SYEndDate)		
