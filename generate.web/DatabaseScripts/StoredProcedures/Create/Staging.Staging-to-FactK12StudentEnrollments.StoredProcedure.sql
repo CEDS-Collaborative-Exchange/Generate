@@ -16,9 +16,9 @@ AS
 	SELECT v.* INTO #vwDimK12EnrollmentStatuses FROM RDS.vwDimK12EnrollmentStatuses v JOIN #SchoolYears t on v.SchoolYear = t.SchoolYear
 	CREATE INDEX IX_vwDimK12EnrollmentStatuses ON #vwDimK12EnrollmentStatuses(SchoolYear, EnrollmentStatusMap, EntryTypeMap, ExitOrWithdrawalTypeMap, PostSecondaryEnrollmentStatusMap) INCLUDE (EnrollmentStatusCode, EntryTypeCode, ExitOrWithdrawalTypeCode, PostSecondaryEnrollmentStatusCode)
 
-	IF OBJECT_ID(N'tempdb..#vwDimIdeaStatuses') IS NOT NULL DROP TABLE #vwDimIdeaStatuses
-	SELECT v.* INTO #vwDimIdeaStatuses FROM RDS.vwDimIdeaStatuses v JOIN #SchoolYears t on v.SchoolYear = t.SchoolYear
-	CREATE INDEX IX_vwDimIdeaStatuses ON #vwDimIdeaStatuses(SchoolYear, IdeaIndicatorMap, IdeaEducationalEnvironmentForEarlyChildhoodMap, IdeaEducationalEnvironmentForSchoolAgeMap, SpecialEducationExitReasonMap) INCLUDE (IdeaEducationalEnvironmentForEarlyChildhoodCode, IdeaEducationalEnvironmentForSchoolAgeCode, SpecialEducationExitReasonCode)
+	IF OBJECT_ID(N'tempdb..#vwDimIdeaPartBStatuses') IS NOT NULL DROP TABLE #vwDimIdeaPartBStatuses
+	SELECT v.* INTO #vwDimIdeaPartBStatuses FROM RDS.vwDimIdeaPartBStatuses v JOIN #SchoolYears t on v.SchoolYear = t.SchoolYear
+	CREATE INDEX IX_vwDimIdeaPartBStatuses ON #vwDimIdeaPartBStatuses(SchoolYear, IdeaIndicatorMap, IdeaEducationalEnvironmentForEarlyChildhoodMap, IdeaEducationalEnvironmentForSchoolAgeMap, SpecialEducationExitReasonMap) INCLUDE (IdeaEducationalEnvironmentForEarlyChildhoodCode, IdeaEducationalEnvironmentForSchoolAgeCode, SpecialEducationExitReasonCode)
 
 	IF OBJECT_ID(N'tempdb..#vwDimEnglishLearnerStatuses') IS NOT NULL DROP TABLE #vwDimEnglishLearnerStatuses
 	SELECT v.* INTO #vwDimEnglishLearnerStatuses FROM RDS.vwDimEnglishLearnerStatuses v JOIN #SchoolYears t on v.SchoolYear = t.SchoolYear
@@ -433,7 +433,7 @@ AS
 
 
 	UPDATE #Facts
-	SET   IdeaStatusId									= rdis.DimIdeaStatusId
+	SET   IdeaStatusId									= rdis.DimIdeaPartBStatusId
 		, PrimaryDisabilityTypeId						= rdidtPrimary.DimIdeaDisabilityTypeId
 		, SecondaryDisabilityTypeId						= rdidtSecondary.DimIdeaDisabilityTypeId
 		, StatusStartDateIdeaId							= rddiStart.DimDateId 
@@ -457,7 +457,7 @@ AS
 		AND sidt.StudentIdentifierState = sppse.StudentIdentifierState
 		AND ISNULL(sidt.LeaIdentifierSeaAccountability, '') = ISNULL(sppse.LeaIdentifierSeaAccountability, '')
 		AND ISNULL(sidt.SchoolIdentifierSea, '') = ISNULL(sppse.SchoolIdentifierSea, '')
-	JOIN #vwDimIdeaStatuses rdis
+	JOIN #vwDimIdeaPartBStatuses rdis
 		ON ske.SchoolYear = rdis.SchoolYear
 		AND ISNULL(CAST(sppse.IDEAIndicator AS SMALLINT), -1)													= rdis.IdeaIndicatorMap
 		AND ISNULL(sppse.IDEAEducationalEnvironmentForEarlyChildhood, 'MISSING')								= ISNULL(rdis.IdeaEducationalEnvironmentForEarlyChildhoodMap, rdis.IdeaEducationalEnvironmentForEarlyChildhoodCode)

@@ -205,7 +205,7 @@ BEGIN
 								'
 								if @categorySetCode IN ('csb','csb1')
 									select @sql=@sql+'
-									inner join rds.DimIdeaStatuses idea on idea.DimIdeaStatusId=fact.IdeaStatusId
+									inner join rds.DimIdeaPartBStatuses idea on idea.DimIdeaStatusId=fact.IdeaStatusId
 								'
 								if @categorySetCode IN ('csc','csc1')
 									select @sql=@sql+'
@@ -224,7 +224,7 @@ BEGIN
 								'
 								if @categorySetCode = 'csb'
 									select @sql=@sql+'
-									inner join rds.DimIdeaStatuses idea on idea.DimIdeaStatusId=fact.IdeaStatusId
+									inner join rds.DimIdeaPartBStatuses idea on idea.DimIdeaStatusId=fact.IdeaStatusId
 								'
 								if @categorySetCode = 'csc'
 									select @sql=@sql+'
@@ -345,7 +345,7 @@ BEGIN
 						'
 						if @categorySetCode IN ('csb','csb1')
 							select @sql=@sql+'
-							inner join rds.DimIdeaStatuses idea on idea.DimIdeaStatusId=fact.IdeaStatusId
+							inner join rds.DimIdeaPartBStatuses idea on idea.DimIdeaStatusId=fact.IdeaStatusId
 						'
 						if @categorySetCode IN ('csc','csc1')
 							select @sql=@sql+'
@@ -364,7 +364,7 @@ BEGIN
 						'
 						if @categorySetCode = 'csb'
 							select @sql=@sql+'
-							inner join rds.DimIdeaStatuses idea on idea.DimIdeaStatusId=fact.IdeaStatusId
+							inner join rds.DimIdeaPartBStatuses idea on idea.DimIdeaStatusId=fact.IdeaStatusId
 						'
 						if @categorySetCode = 'csc'
 							select @sql=@sql+'

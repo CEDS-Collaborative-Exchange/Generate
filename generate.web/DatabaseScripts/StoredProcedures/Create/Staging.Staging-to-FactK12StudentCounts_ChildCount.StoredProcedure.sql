@@ -64,7 +64,7 @@ BEGIN
 
 		SELECT *
 		INTO #vwIdeaStatuses
-		FROM RDS.vwDimIdeaStatuses
+		FROM RDS.vwDimIdeaPartBStatuses
 		WHERE SchoolYear = @SchoolYear
 
 		CREATE CLUSTERED INDEX ix_tempvwIdeaStatuses ON #vwIdeaStatuses (IdeaIndicatorMap, IdeaEducationalEnvironmentForSchoolageMap);
@@ -149,7 +149,7 @@ BEGIN
 			, ISNULL(rdl.DimLeaID, -1)											LEAId
 			, ISNULL(rdksch.DimK12SchoolId, -1)									K12SchoolId
 			, ISNULL(rdpc.DimPersonId, -1)										K12Student_CurrentId
-			, ISNULL(rdis.DimIdeaStatusId, -1)									IdeaStatusId
+			, ISNULL(rdis.DimIdeaPartBStatusId, -1)								IdeaStatusId
 			, -1																LanguageId
 			, -1																MigrantStatusId
 			, -1																TitleIStatusId

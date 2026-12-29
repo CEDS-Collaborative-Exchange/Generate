@@ -58,7 +58,7 @@ BEGIN
 	--Create the temp tables (and any relevant indexes) needed for this domain
 		SELECT *
 		INTO #vwIdeaStatuses
-		FROM RDS.vwDimIdeaStatuses
+		FROM RDS.vwDimIdeaPartBStatuses
 		WHERE SchoolYear = @SchoolYear
 
 		CREATE CLUSTERED INDEX ix_tempvwIdeaStatuses 
@@ -167,7 +167,7 @@ BEGIN
 			, ISNULL(rdl.DimLeaID, -1)							LEAId									
 			, ISNULL(rdksch.DimK12SchoolId, -1)					K12SchoolId							
 			, ISNULL(rdpc.DimPersonId, -1)						K12Student_CurrentId							
-			, ISNULL(rdis.DimIdeaStatusId, -1)					IDEAStatusId
+			, ISNULL(rdis.DimIdeaPartBStatusId, -1)				IDEAStatusId
 			, -1												DisabilityStatusId	
 			, ISNULL(rdvl.DimLanguageId, -1)					LanguageId							
 			, -1												MigrantStatusId						

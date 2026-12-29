@@ -163,11 +163,11 @@ BEGIN
 			, IdeaEducationalEnvironmentForSchoolAgeCode
 			, ProgramParticipationStartDate
 			, ProgramParticipationExitDate
-			, rvdis.DimIdeaStatusId
+			, rvdis.DimIdeaPartBStatusId
 			, sppse.SchoolYear
 		INTO #tempIdeaStatus
 		FROM Staging.ProgramParticipationSpecialEducation sppse
-		INNER JOIN RDS.vwDimIdeaStatuses rvdis
+		INNER JOIN RDS.vwDimIdeaPartBStatuses rvdis
 			ON sppse.SchoolYear = @SchoolYear
 			AND ISNULL(CAST(sppse.IDEAIndicator AS SMALLINT), -1) = ISNULL(rvdis.IdeaIndicatorMap, -1)
 			AND rvdis.SpecialEducationExitReasonCode = 'MISSING'
@@ -441,7 +441,7 @@ BEGIN
 			, ISNULL(ecoDisStatus.DimEconomicallyDisadvantagedStatusId, -1)	EconomicallyDisadvantagedStatusId		
 			, ISNULL(el.DimEnglishLearnerStatusId, -1)						EnglishLearnerStatusId				
 			, ISNULL(foster.DimFosterCareStatusId, -1)						FosterCareStatusId					
-			, ISNULL(idea.DimIdeaStatusId, -1)								IdeaStatusId							
+			, ISNULL(idea.DimIdeaPartBStatusId, -1)							IdeaStatusId							
 			, -1															ImmigrantStatusId						
 			, ISNULL(rdkd.DimK12DemographicId, -1)							K12DemographicId						
 			, ISNULL(migrant.DimMigrantStatusId, -1)						MigrantStatusId						

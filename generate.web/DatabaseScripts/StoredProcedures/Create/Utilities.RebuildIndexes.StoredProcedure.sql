@@ -62,7 +62,7 @@ BEGIN
 	ALTER INDEX ALL ON RDS.DimGradeLevels											  REBUILD;
 	ALTER INDEX ALL ON RDS.DimHomelessnessStatuses									  REBUILD;
 	ALTER INDEX ALL ON RDS.DimIdeaDisabilityTypes									  REBUILD;
-	ALTER INDEX ALL ON RDS.DimIdeaStatuses											  REBUILD;
+	ALTER INDEX ALL ON RDS.DimIdeaPartBStatuses										  REBUILD;
 	ALTER INDEX ALL ON RDS.DimK12Demographics										  REBUILD;
 	ALTER INDEX ALL ON RDS.DimK12Schools											  REBUILD;
 	ALTER INDEX ALL ON RDS.DimK12SchoolStatuses										  REBUILD;

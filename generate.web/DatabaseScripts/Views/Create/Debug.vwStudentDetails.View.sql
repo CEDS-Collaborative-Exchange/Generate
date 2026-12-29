@@ -145,7 +145,7 @@ left join RDS.vwDimGradeLevels ssrdGRADE
 left join RDS.DimGradeLevels rgl
 	on rgl.GradeLevelCode = ssrdGRADE.GradeLevelCode
 
-left join RDS.vwDimIdeaStatuses ssrdIDEA
+left join RDS.DimIdeaPartBStatuses ssrdIDEA
 	on ssrdIDEA.SchoolYear = sk12e.SchoolYear
 	and ssrdIDEA.SpecialEducationExitReasonMap = isnull(sppse.SpecialEducationExitReason,'MISSING')
 	and ssrdIDEA.IdeaEducationalEnvironmentForEarlyChildhoodMap = isnull(sppse.IdeaEducationalEnvironmentForEarlyChildhood,'MISSING')
@@ -156,7 +156,7 @@ left join RDS.vwDimIdeaStatuses ssrdIDEA
 			when sppse.IDEAIndicator = 0 then 'No'
 			else 'MISSING'
 		end
-left join RDS.DimIdeaStatuses rIdeaStatus
+left join RDS.DimIdeaPartBStatuses rIdeaStatus
 	on rIdeaStatus.SpecialEducationExitReasonCode = ssrdIDEA.SpecialEducationExitReasonCode
 	and rIdeaStatus.IdeaEducationalEnvironmentForEarlyChildhoodCode = ssrdIDEA.IdeaEducationalEnvironmentForEarlyChildhoodCode
 	and rIdeaStatus.IdeaEducationalEnvironmentForSchoolAgeCode = ssrdIDEA.IdeaEducationalEnvironmentForSchoolAgeCode

@@ -70,7 +70,7 @@ BEGIN
 			, rdl.DimLeaID																AS LeaId
 			, rdksch.DimK12SchoolId														AS K12SchoolId
 			, ISNULL(rdr.DimRaceId, -1)													AS RaceId
-			, ISNULL(rdis.DimIdeaStatusId, -1)											AS IdeaStatusId
+			, ISNULL(rdis.DimIdeaPartBStatusId, -1)										AS IdeaStatusId
 			, -1																		AS K12DemographicId
 			, ISNULL(rdeds.DimEconomicallyDisadvantagedStatusId, -1)					AS EconomicallyDisadvantagedStatusId
 			, ISNULL(rdels.DimEnglishLearnerStatusId, -1)								AS EnglishLearnerStatusId
@@ -107,7 +107,7 @@ BEGIN
 			ON rdr.SchoolYear = @SchoolYear
 			AND ISNULL(sspi.Race, 'MISSING') = ISNULL(rdr.RaceMap, rdr.RaceCode)
 	--idea disability (RDS)
-		LEFT JOIN RDS.vwDimIdeaStatuses rdis
+		LEFT JOIN RDS.vwDimIdeaPartBStatuses rdis
 			ON rdis.SchoolYear = @SchoolYear
 			AND ISNULL(CAST(sspi.IDEAIndicator AS SMALLINT), -1) = ISNULL(rdis.IdeaIndicatorMap, -1)
 			AND rdis.IdeaEducationalEnvironmentForSchoolAgeCode = 'MISSING'

@@ -436,7 +436,7 @@ BEGIN
 						begin
 							set @dimensionPrimaryKey = 'DimGradeLevelId'
 						end
-						else if @dimensionTable = 'DimIdeaStatuses'
+						else if @dimensionTable = 'DimIdeaPartBStatuses'
 						begin
 							set @dimensionPrimaryKey = 'DimIdeaStatusId'
 						end

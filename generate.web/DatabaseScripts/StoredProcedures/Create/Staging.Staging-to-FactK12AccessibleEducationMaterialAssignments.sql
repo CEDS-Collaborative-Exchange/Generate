@@ -73,7 +73,7 @@ BEGIN
 		, ISNULL(rgls.DimGradeLevelId, -1)									EntryGradeLevelId
 		, -1																FosterCareStatusId
 		, -1																HomelessnessStatusId
-		, ISNULL(rdis.DimIdeaStatusId, -1)									IdeaStatusId
+		, ISNULL(rdis.DimIdeaPartBStatusId, -1)								IdeaStatusId
 		, -1																ImmigrantStatusId	
 		, ISNULL(rdkc.DimK12CourseId, -1)									K12CourseId
 		, ISNULL(rdkd.DimK12DemographicId, -1)								K12DemographicId
@@ -217,7 +217,7 @@ BEGIN
 		AND ISNULL(ske.LastOrSurname, 'MISSING') = rdp.LastOrSurname
 		AND ISNULL(ske.Birthdate, '1/1/1900') = ISNULL(rdp.BirthDate, '1/1/1900')
 		AND ISNULL(saema.LearningResourceIssuedDate, @CountDate) BETWEEN rdp.RecordStartDateTime AND ISNULL(rdp.RecordEndDateTime, GETDATE())
-	LEFT JOIN RDS.vwDimIdeaStatuses rdis
+	LEFT JOIN RDS.vwDimIdeaPartBStatuses rdis
 		ON rdis.SpecialEducationExitReasonCode = 'MISSING'
 		AND ISNULL(sppse.IDEAEducationalEnvironmentForEarlyChildhood,'MISSING') = ISNULL(rdis.IdeaEducationalEnvironmentForEarlyChildhoodMap, rdis.IdeaEducationalEnvironmentForEarlyChildhoodCode)
 		AND ISNULL(sppse.IDEAEducationalEnvironmentForSchoolAge,'MISSING') = ISNULL(rdis.IdeaEducationalEnvironmentForSchoolAgeMap, rdis.IdeaEducationalEnvironmentForSchoolAgeCode)

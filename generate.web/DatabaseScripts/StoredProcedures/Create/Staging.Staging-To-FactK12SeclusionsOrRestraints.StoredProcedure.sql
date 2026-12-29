@@ -31,9 +31,9 @@ BEGIN
 	SELECT v.* INTO #vwDimHomelessnessStatuses FROM RDS.vwDimHomelessnessStatuses  v JOIN #SchoolYears t ON v.SchoolYear = t.SchoolYear
 	CREATE NONCLUSTERED INDEX IX_vwDimHomelessnessStatuses ON #vwDimHomelessnessStatuses(SchoolYear, HomelessnessStatusMap, HomelessPrimaryNighttimeResidenceMap, HomelessServicedIndicatorMap, HomelessUnaccompaniedYouthStatusMap) INCLUDE (HomelessnessStatusCode, HomelessPrimaryNighttimeResidenceCode, HomelessServicedIndicatorCode, HomelessUnaccompaniedYouthStatusCode)
 
-	IF OBJECT_ID(N'tempdb..#vwDimIdeaStatuses') IS NOT NULL DROP TABLE #vwDimIdeaStatuses
-	SELECT v.* INTO #vwDimIdeaStatuses FROM RDS.vwDimIdeaStatuses v JOIN #SchoolYears t ON v.SchoolYear = t.SchoolYear
-	CREATE NONCLUSTERED INDEX IX_vwDimIdeaStatuses ON #vwDimIdeaStatuses(SchoolYear, IdeaIndicatorMap, IdeaEducationalEnvironmentForEarlyChildhoodMap, IdeaEducationalEnvironmentForSchoolAgeMap, SpecialEducationExitReasonMap) INCLUDE (IdeaEducationalEnvironmentForEarlyChildhoodCode, IdeaEducationalEnvironmentForSchoolAgeCode, SpecialEducationExitReasonCode)
+	IF OBJECT_ID(N'tempdb..#vwDimIdeaPartBStatuses') IS NOT NULL DROP TABLE #vwDimIdeaPartBStatuses
+	SELECT v.* INTO #vwDimIdeaPartBStatuses FROM RDS.vwDimIdeaPartBStatuses v JOIN #SchoolYears t ON v.SchoolYear = t.SchoolYear
+	CREATE NONCLUSTERED INDEX IX_vwDimIdeaPartBStatuses ON #vwDimIdeaPartBStatuses(SchoolYear, IdeaIndicatorMap, IdeaEducationalEnvironmentForEarlyChildhoodMap, IdeaEducationalEnvironmentForSchoolAgeMap, SpecialEducationExitReasonMap) INCLUDE (IdeaEducationalEnvironmentForEarlyChildhoodCode, IdeaEducationalEnvironmentForSchoolAgeCode, SpecialEducationExitReasonCode)
 
 	IF OBJECT_ID(N'tempdb..#vwDimIdeaDisabilityTypes') IS NOT NULL DROP TABLE #vwDimIdeaDisabilityTypes
 	SELECT v.* INTO #vwDimIdeaDisabilityTypes FROM RDS.vwDimIdeaDisabilityTypes v JOIN #SchoolYears t ON v.SchoolYear = t.SchoolYear
@@ -325,7 +325,7 @@ BEGIN
 		AND ISNULL(sd.DisabilityDeterminationSourceType, 'MISSING')		= ISNULL(rdds.DisabilityDeterminationSourceTypeMap, rdds.DisabilityDeterminationSourceTypeCode)
 
 	UPDATE #Facts
-	SET  IdeaStatusId	= rdis.DimIdeaStatusId
+	SET  IdeaStatusId	= rdis.DimIdeaPartBStatusId
 	FROM #Facts f
 	JOIN Staging.K12Enrollment ske
 		ON f.StagingId	= ske.Id
@@ -347,7 +347,7 @@ BEGIN
 		--AND ISNULL(ske.LeaIdentifierSeaIndividualizedEducationProgram, '')		= ISNULL(sppse.LeaIdentifierSeaIndividualizedEducationProgram, '')
 		AND ISNULL(ske.SchoolIdentifierSea, '')									= ISNULL(sppse.SchoolIdentifierSea, '')
 		AND ISNULL(ske.StudentIdentifierState, '')								= ISNULL(sppse.StudentIdentifierState, '')
-	JOIN #vwDimIdeaStatuses rdis
+	JOIN #vwDimIdeaPartBStatuses rdis
 		ON ske.SchoolYear = rdis.SchoolYear
 		AND ISNULL(CAST(sps.IDEAIndicator AS SMALLINT), -1)						= rdis.IdeaIndicatorMap
 		AND ISNULL(sppse.IDEAEducationalEnvironmentForEarlyChildhood, 'MISSING')= ISNULL(rdis.IdeaEducationalEnvironmentForEarlyChildhoodMap, rdis.IdeaEducationalEnvironmentForEarlyChildhoodCode)
@@ -470,7 +470,7 @@ SELECT		  ISNULL([SchoolYearId]								, -1)
 	IF OBJECT_ID(N'tempdb..#vwDimFosterCareStatuses') IS NOT NULL DROP TABLE #vwDimFosterCareStatuses
 	IF OBJECT_ID(N'tempdb..#vwDimGradeLevels') IS NOT NULL DROP TABLE #vwDimGradeLevels
 	IF OBJECT_ID(N'tempdb..#vwDimHomelessnessStatuses') IS NOT NULL DROP TABLE #vwDimHomelessnessStatuses
-	IF OBJECT_ID(N'tempdb..#vwDimIdeaStatuses') IS NOT NULL DROP TABLE #vwDimIdeaStatuses
+	IF OBJECT_ID(N'tempdb..#vwDimIdeaPartBStatuses') IS NOT NULL DROP TABLE #vwDimIdeaPartBStatuses
 	IF OBJECT_ID(N'tempdb..#vwDimIdeaDisabilityTypes') IS NOT NULL DROP TABLE #vwDimIdeaDisabilityTypes
 	IF OBJECT_ID(N'tempdb..#vwDimImmigrantStatuses') IS NOT NULL DROP TABLE #vwDimImmigrantStatuses
 	IF OBJECT_ID(N'tempdb..#vwDimMigrantStatuses') IS NOT NULL DROP TABLE #vwDimMigrantStatuses

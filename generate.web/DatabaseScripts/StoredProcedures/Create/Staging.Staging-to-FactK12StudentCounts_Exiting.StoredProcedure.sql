@@ -325,7 +325,7 @@ BEGIN
 		
 	--Update the #Facts table with IDEA data
 		UPDATE #Facts
-		SET   IdeaStatusId = ISNULL(rdis.DimIdeaStatusId, -1)
+		SET   IdeaStatusId = ISNULL(rdis.DimIdeaPartBStatusId, -1)
 			, PrimaryDisabilityTypeId = ISNULL(rdidt.DimIdeaDisabilityTypeId, -1)
 		FROM #Facts fact
 		JOIN Staging.ProgramParticipationSpecialEducation sppse
@@ -338,7 +338,7 @@ BEGIN
 			AND ISNULL(sidt.SchoolIdentifierSea, '') = ISNULL(sppse.SchoolIdentifierSea, '')
 			AND sidt.IsPrimaryDisability = 1
 			AND sppse.ProgramParticipationExitDate BETWEEN sidt.RecordStartDateTime AND ISNULL(sidt.RecordEndDateTime, @SYEndDate)
-		JOIN RDS.vwDimIdeaStatuses rdis
+		JOIN RDS.vwDimIdeaPartBStatuses rdis
 			ON  ISNULL(sppse.SpecialEducationExitReason, 'MISSING') = ISNULL(rdis.SpecialEducationExitReasonMap, rdis.SpecialEducationExitReasonCode)
 			AND IdeaIndicatorCode = 'Yes'
 			AND rdis.IdeaEducationalEnvironmentForSchoolAgeCode = 'MISSING'

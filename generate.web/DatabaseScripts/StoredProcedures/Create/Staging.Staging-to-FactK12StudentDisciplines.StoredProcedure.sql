@@ -78,7 +78,7 @@ BEGIN
 		
 		SELECT *
 		INTO #vwIdeaStatuses
-		FROM RDS.vwDimIdeaStatuses
+		FROM RDS.vwDimIdeaPartBStatuses
 		WHERE SchoolYear = @SchoolYear
 
 		--1/12/2024
@@ -239,7 +239,7 @@ BEGIN
 			, ISNULL(rdkd.DimK12DemographicId, -1)							K12DemographicId
 			, ISNULL(rddisc.DimDisciplineStatusId, -1)						DisciplineId
 			, @FactTypeId													FactTypeId
-			, ISNULL(rdis.DimIdeaStatusId, -1)								IdeaStatusId
+			, ISNULL(rdis.DimIdeaPartBStatusId, -1)							IdeaStatusId
 			, ISNULL(rdksch.DimK12SchoolId, -1)								K12SchoolId
 			, ISNULL(rdpc.DimPersonId, -1)									K12Student_CurrentId
 			, 1																DisciplineCount

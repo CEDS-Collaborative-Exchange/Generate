@@ -166,7 +166,7 @@ BEGIN
 			, ISNULL(rdl.DimLeaID, -1)									LEAId									
 			, ISNULL(rdksch.DimK12SchoolId, -1)							K12SchoolId							
 			, ISNULL(rdpc.DimPersonId, -1)								K12Student_CurrentId							
-			, ISNULL(rdis.DimIdeaStatusId, -1)							IdeaStatusId							
+			, ISNULL(rdis.DimIdeaPartBStatusId, -1)						IdeaStatusId							
 			, -1														DisabilityStatusId							
 			, -1														LanguageId							
 			, ISNULL(rdms.DimMigrantStatusId, -1) 						MigrantStatusId						
@@ -268,7 +268,7 @@ BEGIN
 			AND ((idea.ProgramParticipationStartDate BETWEEN ske.EnrollmentEntryDate AND ISNULL(ske.EnrollmentExitDate, @SYEndDate))
 				OR idea.ProgramParticipationStartDate < ske.EnrollmentEntryDate AND ISNULL(idea.ProgramParticipationExitDate, @SYEndDate) = @SYEndDate)
 	--idea disability (RDS)
-		LEFT JOIN RDS.vwDimIdeaStatuses rdis
+		LEFT JOIN RDS.vwDimIdeaPartBStatuses rdis
 			ON ske.SchoolYear = rdis.SchoolYear
 			AND ISNULL(CAST(idea.IDEAIndicator AS SMALLINT), -1) = ISNULL(rdis.IdeaIndicatorMap, -1)
 			AND rdis.IdeaEducationalEnvironmentForSchoolAgeCode = 'MISSING'

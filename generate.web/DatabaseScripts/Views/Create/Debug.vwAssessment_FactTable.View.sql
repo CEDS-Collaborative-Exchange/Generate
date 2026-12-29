@@ -74,7 +74,7 @@ AS
 	LEFT JOIN	RDS.BridgeK12StudentAssessmentRaces			BrRace		ON Fact.FactK12StudentAssessmentId			= BrRace.FactK12StudentAssessmentId
 	LEFT JOIN	RDS.DimRaces								Races		ON BrRace.RaceId							= Races.DimRaceId
 	LEFT JOIN	RDS.DimGradeLevels							Grades		ON Fact.GradeLevelWhenAssessedId			= Grades.DimGradeLevelId
-	LEFT JOIN	RDS.DimIdeaStatuses							IDEAStatus	ON Fact.IdeaStatusId						= IDEAStatus.DimIdeaStatusId
+	LEFT JOIN	RDS.DimIdeaPartBStatuses					IDEAStatus	ON Fact.IdeaStatusId						= IDEAStatus.DimIdeaPartBStatusId
 	LEFT JOIN	RDS.DimEnglishLearnerStatuses				EL			ON Fact.EnglishLearnerStatusId				= EL.DimEnglishLearnerStatusId
 	LEFT JOIN	RDS.DimEconomicallyDisadvantagedStatuses	Econ		ON Fact.EconomicallyDisadvantagedStatusId	= Econ.DimEconomicallyDisadvantagedStatusId
 	LEFT JOIN	RDS.DimMigrantStatuses						Migr		ON Fact.MigrantStatusId						= Migr.DimMigrantStatusId

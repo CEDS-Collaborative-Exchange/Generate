@@ -47,7 +47,7 @@ AS
 	LEFT JOIN	RDS.DimK12Schools							Schools		ON Fact.K12SchoolId							= Schools.DimK12SchoolId
 	LEFT JOIN	RDS.DimAssessments							Assess		ON Fact.AssessmentId						= Assess.DimAssessmentId	
 	LEFT JOIN	RDS.DimAssessmentRegistrations				AssessReg	ON Fact.AssessmentRegistrationId			= AssessReg.DimAssessmentRegistrationId	
-	LEFT JOIN	RDS.DimIdeaStatuses							IDEAStatus	ON Fact.IdeaStatusId						= IDEAStatus.DimIdeaStatusId
+	LEFT JOIN	RDS.DimIdeaPartBStatuses					IDEAStatus	ON Fact.IdeaStatusId						= IDEAStatus.DimIdeaPartBStatusId
 	LEFT JOIN	RDS.DimEnglishLearnerStatuses				EL			ON Fact.EnglishLearnerStatusId				= EL.DimEnglishLearnerStatusId
 	LEFT JOIN   RDS.DimTitleIIIStatuses                     TitleIII	ON Fact.TitleIIIStatusId					= TitleIII.DimTitleIIIStatusId
 	--uncomment/modify the where clause conditions as necessary for validation

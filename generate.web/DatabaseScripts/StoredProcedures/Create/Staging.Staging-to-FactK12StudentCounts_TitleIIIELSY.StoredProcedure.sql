@@ -89,7 +89,7 @@ BEGIN
 	--Create the temp tables (and any relevant indexes) needed for this domain
 		SELECT *
 		INTO #vwIdeaStatuses
-		FROM RDS.vwDimIdeaStatuses
+		FROM RDS.vwDimIdeaPartBStatuses
 		WHERE SchoolYear = @SchoolYear
 
 		CREATE CLUSTERED INDEX ix_tempvwIdeaStatuses 

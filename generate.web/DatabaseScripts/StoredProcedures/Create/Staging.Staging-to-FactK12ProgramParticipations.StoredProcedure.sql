@@ -60,9 +60,9 @@ AS BEGIN
 		, ISNULL(rdlIep.DimLeaId, -1) AS DimLeaIndividualizedEducationProgramId
 		, ISNULL(rdksch.DimK12SchoolId, -1) AS DimK12SchoolId
 		, ISNULL(rdp.DimPersonId, -1) AS DimK12StudentId
-		, ISNULL(rdis.DimIdeaStatusId, -1) AS DimIdeaStatusId
+		, ISNULL(rdis.DimIdeaPartBStatusId, -1) AS DimIdeaPartBStatusId
 		, ISNULL(rdkd.DimK12DemographicId, -1) AS DimK12DemographicId
-		, ISNULL(rdkpt.DimK12ProgramTypeId, -1) AS DimK12ProgramTypeID
+		, ISNULL(rdkpt.DimK12ProgramTypeId, -1) AS DimK12ProgramTypeId
 		, ISNULL(entryDate.DimDateId, -1) As EntryDateId
 		, ISNULL(exitDate.DimDateId, -1) AS ExitDateId
 		, 1 AS StudentCount
@@ -147,7 +147,7 @@ AS BEGIN
 	LEFT JOIN RDS.vwDimK12Demographics rdkd
 		ON skpp.SchoolYear = rdkd.SchoolYear
 		AND ISNULL(ske.Sex, 'MISSING')												= ISNULL(rdkd.SexMap, rdkd.SexCode)
-	LEFT JOIN RDS.vwDimIdeaStatuses rdis
+	LEFT JOIN RDS.vwDimIdeaPartBStatuses rdis
 		ON skpp.SchoolYear = rdis.SchoolYear
 		AND ISNULL(CAST(sppse.IDEAIndicator AS SMALLINT), -1)						= rdis.IdeaIndicatorMap
 		AND ISNULL(sppse.IDEAEducationalEnvironmentForEarlyChildhood, 'MISSING')	= ISNULL(rdis.IdeaEducationalEnvironmentForEarlyChildhoodMap, rdis.IdeaEducationalEnvironmentForEarlyChildhoodCode)
@@ -229,7 +229,7 @@ AS BEGIN
 		, ISNULL(rdlIep.DimLeaId, -1) AS DimLeaIndividualizedEducationProgramId
 		, ISNULL(rdksch.DimK12SchoolId, -1) AS DimK12SchoolId
 		, ISNULL(rdp.DimPersonId, -1) AS DimK12StudentId
-		, ISNULL(rdis.DimIdeaStatusId, -1) AS DimIdeaStatusId
+		, ISNULL(rdis.DimIdeaPartBStatusId, -1) AS DimIdeaPartBStatusId
 		, ISNULL(rdkd.DimK12DemographicId, -1) AS DimK12DemographicId
 		, ISNULL(rdkpt.DimK12ProgramTypeId, -1) AS DimK12ProgramTypeID
 		, ISNULL(entryDate.DimDateId, -1) As EntryDateId
@@ -274,8 +274,8 @@ AS BEGIN
 		ON rfkse.K12ProgramTypeId = dpt.DimProgramTypeId
 	JOIN RDS.DimK12Demographics dkd
 		ON rfkse.K12DemographicId = dkd.DimK12DemographicId
-	JOIN RDS.DimIdeaStatuses dis
-		ON rfkse.IdeaStatusId = dis.DimIdeaStatusId
+	JOIN RDS.DimIdeaPartBStatuses dis
+		ON rfkse.IdeaStatusId = dis.DimIdeaPartBStatusId
 	JOIN RDS.DimDates countStartDate
 		ON rfkse.ProgramParticipationStartDateId = countStartDate.DimDateId
 	JOIN RDS.DimDates countEndDate
