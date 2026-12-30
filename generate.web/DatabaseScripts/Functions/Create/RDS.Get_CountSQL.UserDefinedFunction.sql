@@ -944,7 +944,7 @@ BEGIN
 				inner join rds.DimPeople_Current rdp
 					on fact.K12Student_CurrentId = rdp.DimPersonId
 				inner join rds.DimIdeaPartBStatuses rdis 
-					on fact.IdeaStatusId = rdis.DimIdeaStatusId
+					on fact.IdeaStatusId = rdis.DimIdeaPartBStatusId
 				inner join rds.DimIdeaDisabilityTypes rdidt 
 					on fact.PrimaryDisabilityTypeId = rdidt.DimIdeaDisabilityTypeId'
 				+ CASE WHEN (@year > 2019 AND @reportCode = '002') THEN  '
@@ -1093,7 +1093,7 @@ BEGIN
 					and rfksd.SchoolYearId = @dimSchoolYearId
 					and rfksd.FactTypeId = @dimFactTypeId
 				inner join rds.DimIdeaPartBStatuses rdis 
-					on rfksd.IdeaStatusId = rdis.DimIdeaStatusId
+					on rfksd.IdeaStatusId = rdis.DimIdeaPartBStatusId
 				inner join rds.DimDisciplineStatuses rdd 
 					on rfksd.DisciplineStatusId = rdd.DimDisciplineStatusId
 				where rdis.IdeaEducationalEnvironmentForSchoolAgeCode <> ''PPPS''
@@ -1120,7 +1120,7 @@ BEGIN
 				select @sql = @sql + 'IF OBJECT_ID(''tempdb..#rules'') IS NOT NULL DROP TABLE #rules' + char(10) 
 
 				select @sql = @sql + '
-				select distinct rdp.K12StudentStudentIdentifierState, rdis.DimIdeaStatusId
+				select distinct rdp.K12StudentStudentIdentifierState, rdis.DimIdeaPartBStatusId
 				into #rules
 				from rds.' + @factTable + ' fact '
 
@@ -1169,7 +1169,7 @@ BEGIN
 							ELSE -1
 						END <> -1
 					inner join rds.DimIdeaPartBStatuses rdis
-						on fact.IdeaStatusId = rdis.DimIdeaStatusId
+						on fact.IdeaStatusId = rdis.DimIdeaPartBStatusId
 					inner join rds.DimDisciplineStatuses rdds
 						on fact.DisciplineStatusId = rdds.DimDisciplineStatusId
 					where rdis.IdeaEducationalEnvironmentForSchoolAgeCode <> ''PPPS''
@@ -1179,7 +1179,7 @@ BEGIN
 				 + char(10) + char(10)
 
 				select @sql = @sql + '
-				CREATE INDEX IDX_Rules ON #Rules (K12StudentStudentIdentifierState, DimIdeaStatusId)' + char(10) + char(10)
+				CREATE INDEX IDX_Rules ON #Rules (K12StudentStudentIdentifierState, DimIdeaPartBStatusId)' + char(10) + char(10)
 
 			end
 
@@ -1213,7 +1213,7 @@ BEGIN
 					and rfksd.SchoolYearId = @dimSchoolYearId
 					and rfksd.FactTypeId = @dimFactTypeId
 				inner join rds.DimIdeaPartBStatuses rdis 
-					on rfksd.IdeaStatusId = rdis.DimIdeaStatusId
+					on rfksd.IdeaStatusId = rdis.DimIdeaPartBStatusId
 				inner join rds.DimDisciplineStatuses rdd 
 					on rfksd.DisciplineStatusId = rdd.DimDisciplineStatusId
 				where rdis.IdeaEducationalEnvironmentForSchoolAgeCode <> ''PPPS''
@@ -1242,7 +1242,7 @@ BEGIN
 				select @sql = @sql + 'IF OBJECT_ID(''tempdb..#RULES'') IS NOT NULL DROP TABLE #RULES' + char(10) 
 
 				select @sql = @sql + '
-				select distinct rdp.K12StudentStudentIdentifierState, rdis.DimIdeaStatusId, rdds.DimDisciplineStatusId
+				select distinct rdp.K12StudentStudentIdentifierState, rdis.DimIdeaPartBStatusId, rdds.DimDisciplineStatusId
 				into #RULES
 				from rds.' + @factTable + ' fact '
 
@@ -1291,7 +1291,7 @@ BEGIN
 							ELSE -1
 						END <> -1
 					inner join rds.DimIdeaPartBStatuses rdis
-						on fact.IdeaStatusId = rdis.DimIdeaStatusId
+						on fact.IdeaStatusId = rdis.DimIdeaPartBStatusId
 					inner join rds.DimDisciplineStatuses rdds
 						on fact.DisciplineStatusId = rdds.DimDisciplineStatusId
 					where rdis.IdeaEducationalEnvironmentForSchoolAgeCode <> ''PPPS''
@@ -1304,7 +1304,7 @@ BEGIN
 				'
 				 + char(10) + char(10)
 
-				select @sql = @sql + 'CREATE INDEX IDX_Rules ON #Rules (K12StudentStudentIdentifierState, DimIdeaStatusId, DimDisciplineStatusId)' + char(10) + char(10)
+				select @sql = @sql + 'CREATE INDEX IDX_Rules ON #Rules (K12StudentStudentIdentifierState, DimIdeaPartBStatusId, DimDisciplineStatusId)' + char(10) + char(10)
 
 				-- END CIID-6435 -----------------------------------------------
 
@@ -1322,7 +1322,7 @@ BEGIN
 					and rfksd.SchoolYearId = @dimSchoolYearId
 					and rfksd.FactTypeId = @dimFactTypeId
 				inner join rds.DimIdeaPartBStatuses rdis 
-					on rfksd.IdeaStatusId = rdis.DimIdeaStatusId
+					on rfksd.IdeaStatusId = rdis.DimIdeaPartBStatusId
 				inner join rds.DimDisciplineStatuses rdds 
 					on rfksd.DisciplineStatusId = rdds.DimDisciplineStatusId
 				where rdds.IdeaInterimRemovalCode = ''REMDW''
@@ -1347,7 +1347,7 @@ BEGIN
 					and rfksd.SchoolYearId = @dimSchoolYearId
 					and rfksd.FactTypeId = @dimFactTypeId
 				inner join rds.DimIdeaPartBStatuses rdis 
-					on rfksd.IdeaStatusId = rdis.DimIdeaStatusId
+					on rfksd.IdeaStatusId = rdis.DimIdeaPartBStatusId
 				inner join rds.DimDisciplineStatuses rdds 
 					on rfksd.DisciplineStatusId = rdds.DimDisciplineStatusId
 				where rdds.IdeaInterimRemovalEdFactsCode in (''REMDW'', ''REMHO'')
@@ -1617,7 +1617,7 @@ BEGIN
 		end
 		else if @dimensionTable = 'DimIdeaPartBStatuses'
 		begin
-			set @dimensionPrimaryKey = 'DimIdeaStatusId'
+			set @dimensionPrimaryKey = 'DimIdeaPartBStatusId'
 		end
 		else if @dimensionTable = 'DimIdeaDisabilityTypes'
 		begin
@@ -2981,7 +2981,7 @@ BEGIN
 		begin
 			IF CHARINDEX('IdeaIndicator', @categorySetReportFieldList) > 0  
 			begin
-				set @reportFilterJoin = 'inner join rds.DimIdeaPartBStatuses idea on fact.IdeaStatusId = idea.DimIdeaStatusId'
+				set @reportFilterJoin = 'inner join rds.DimIdeaPartBStatuses idea on fact.IdeaStatusId = idea.DimIdeaPartBStatusId'
 				set @reportFilterCondition = @reportFilterCondition + ' and idea.IdeaEducationalEnvironmentForSchoolAgeEdFactsCode not in (''PPPS'')'
 			end				
 
@@ -3000,13 +3000,13 @@ BEGIN
 
 				IF @reportLevel = 'sch' and @reportCode = '002'
 				begin
-					set @reportFilterJoin = 'inner join rds.DimIdeaPartBStatuses idea on fact.IdeaStatusId = idea.DimIdeaStatusId'
+					set @reportFilterJoin = 'inner join rds.DimIdeaPartBStatuses idea on fact.IdeaStatusId = idea.DimIdeaPartBStatusId'
 					set @reportFilterCondition = ' and idea.IdeaEducationalEnvironmentForSchoolAgeEdFactsCode not in (''HH'', ''PPPS'')'
 				end
 			end
 			ELSE IF @reportLevel = 'sch' AND CHARINDEX('IdeaDisabilityType', @categorySetReportFieldList) > 0 and @reportCode = '002'
 			begin
-				set @reportFilterJoin = 'inner join rds.DimIdeaPartBStatuses IdeaEducationalEnvironment on fact.IdeaStatusId = IdeaEducationalEnvironment.DimIdeaStatusId'
+				set @reportFilterJoin = 'inner join rds.DimIdeaPartBStatuses IdeaEducationalEnvironment on fact.IdeaStatusId = IdeaEducationalEnvironment.DimIdeaPartBStatusId'
 				set @reportFilterCondition = 'and IdeaEducationalEnvironment.IdeaEducationalEnvironmentForSchoolAgeEdFactsCode not in (''HH'', ''PPPS'')'
 			end
 
@@ -3054,7 +3054,7 @@ BEGIN
 			-- resolve to the identical row - the second join is redundant and safe to drop.
 			set @reportFilterJoin = 'inner join RDS.DimDisciplineStatuses CAT_DisciplinaryActionTaken
 			on fact.DisciplineStatusId = CAT_DisciplinaryActionTaken.DimDisciplineStatusId
-			inner join RDS.DimIdeaPartBStatuses CAT_IdeaEducationalEnvironment on fact.IdeaStatusId = CAT_IdeaEducationalEnvironment.DimIdeaStatusId
+			inner join RDS.DimIdeaPartBStatuses CAT_IdeaEducationalEnvironment on fact.IdeaStatusId = CAT_IdeaEducationalEnvironment.DimIdeaPartBStatusId
 			'
 			set @reportFilterCondition = '
 			and CAT_IdeaEducationalEnvironment.IdeaEducationalEnvironmentForSchoolAgeCode <> ''PPPS''
@@ -3065,7 +3065,7 @@ BEGIN
 			set @reportFilterJoin = 'inner join RDS.DimDisciplineStatuses CAT_DisciplinaryActionTaken
 			on fact.DisciplineStatusId = CAT_DisciplinaryActionTaken.DimDisciplineStatusId
 			inner join RDS.DimDisciplineStatuses CAT_IdeaInterimRemoval on fact.DisciplineStatusId = CAT_IdeaInterimRemoval.DimDisciplineStatusId
-			inner join RDS.DimIdeaPartBStatuses CAT_IdeaEducationalEnvironment on fact.IdeaStatusId = CAT_IdeaEducationalEnvironment.DimIdeaStatusId
+			inner join RDS.DimIdeaPartBStatuses CAT_IdeaEducationalEnvironment on fact.IdeaStatusId = CAT_IdeaEducationalEnvironment.DimIdeaPartBStatusId
 			'
 			set @reportFilterCondition = '
 			and CAT_IdeaEducationalEnvironment.IdeaEducationalEnvironmentForSchoolAgeCode <> ''PPPS''
@@ -3075,7 +3075,7 @@ BEGIN
 		begin
 			set @reportFilterJoin = 'inner join RDS.DimDisciplineStatuses CAT_DisciplinaryActionTaken 
 			on fact.DisciplineStatusId = CAT_DisciplinaryActionTaken.DimDisciplineStatusId
-			inner join RDS.DimIdeaPartBStatuses CAT_IdeaEducationalEnvironment on fact.IdeaStatusId = CAT_IdeaEducationalEnvironment.DimIdeaStatusId
+			inner join RDS.DimIdeaPartBStatuses CAT_IdeaEducationalEnvironment on fact.IdeaStatusId = CAT_IdeaEducationalEnvironment.DimIdeaPartBStatusId
 			'
 			set @reportFilterCondition = ' 
 			and (CAT_DisciplinaryActionTaken.DisciplinaryActionTakenEdFactsCode IN (''03086'', ''03087''))
@@ -3136,7 +3136,7 @@ BEGIN
 			-- Ages 3-21, Has Disability
 			set @sqlCountJoins = @sqlCountJoins + '
 				inner join (
-					select distinct rdp.K12StudentStudentIdentifierState, rdis.DimIdeaStatusId
+					select distinct rdp.K12StudentStudentIdentifierState, rdis.DimIdeaPartBStatusId
 					from rds.' + @factTable + ' fact '
 
 			if @reportLevel = 'lea'
@@ -3176,7 +3176,7 @@ BEGIN
 						ELSE -1
 					END <> -1
 				inner join rds.DimIdeaPartBStatuses rdis 
-					on fact.IdeaStatusId = rdis.DimIdeaStatusId
+					on fact.IdeaStatusId = rdis.DimIdeaPartBStatusId
 				inner join rds.DimDisciplineStatuses rdds 
 					on rdds.DimDisciplineStatusId = fact.DisciplineStatusId
 				where rdis.IdeaEducationalEnvironmentForSchoolAgeCode <> ''PPPS''
@@ -3185,7 +3185,7 @@ BEGIN
 					and Students.K12StudentStudentIdentifierState IS NOT NULL
 			) rules 
 				on stu.K12StudentStudentIdentifierState = rules.K12StudentStudentIdentifierState 
-				and fact.IdeaStatusId = rules.DimIdeaStatusId '
+				and fact.IdeaStatusId = rules.DimIdeaPartBStatusId '
 				
 		end
 		else if @reportCode in ('007')
@@ -3193,7 +3193,7 @@ BEGIN
 			-- Ages 3-21, Has Disability
 			set @sqlCountJoins = @sqlCountJoins + '
 				inner join (
-					select distinct rdp.K12StudentStudentIdentifierState, rdis.DimIdeaStatusId, fact.DisciplineStatusId
+					select distinct rdp.K12StudentStudentIdentifierState, rdis.DimIdeaPartBStatusId, fact.DisciplineStatusId
 					from rds.' + @factTable + ' fact '
 
 			if @reportLevel = 'lea'
@@ -3233,7 +3233,7 @@ BEGIN
 						ELSE -1
 					END <> -1
 				inner join rds.DimIdeaPartBStatuses rdis 
-					on fact.IdeaStatusId = rdis.DimIdeaStatusId
+					on fact.IdeaStatusId = rdis.DimIdeaPartBStatusId
 				inner join rds.DimDisciplineStatuses rdds 
 					on rdds.DimDisciplineStatusId = fact.DisciplineStatusId
 				where rdis.IdeaEducationalEnvironmentForSchoolAgeCode <> ''PPPS''
@@ -3242,14 +3242,14 @@ BEGIN
 					and Students.K12StudentStudentIdentifierState IS NOT NULL
 			)  rules 
 				on stu.K12StudentStudentIdentifierState = rules.K12StudentStudentIdentifierState 
-				and fact.IdeaStatusId = rules.DimIdeaStatusId 
+				and fact.IdeaStatusId = rules.DimIdeaPartBStatusId 
 				and fact.DisciplineStatusId = rules.DisciplineStatusId '
 					
 			-- JW 7/20/2022
 			/*
 			and fact.K12Student_CurrentId NOT IN (SELECT K12Student_CurrentId FROM RDS.FactK12StudentDisciplines rfksd
 											inner join rds.DimDisciplineStatuses rdds on rdds.DimDisciplineStatusId = rfksd.DisciplineStatusId
-											inner join rds.DimIdeaPartBStatuses rdis on rfksd.IdeaStatusId = rdis.DimIdeaStatusId
+											inner join rds.DimIdeaPartBStatuses rdis on rfksd.IdeaStatusId = rdis.DimIdeaPartBStatusId
 											and rdds.IdeaInterimRemovalCode = ''REMDW''
 											and rdis.IdeaIndicatorEdFactsCode = ''IDEA''
 										GROUP BY K12Student_CurrentId, rdis.IdeaInterimRemovalCode, rdis.IdeaInterimRemovalReasonCode  HAVING SUM(rfksd.DurationOfDisciplinaryAction) > 45)'
@@ -3260,7 +3260,7 @@ BEGIN
 			-- Ages 14-21, Has Disability
 			set @sqlCountJoins = @sqlCountJoins + '
 				inner join (
-					select p.K12StudentStudentIdentifierState, idea.DimIdeaStatusId, lea.DimLeaId, MAX(d.DateValue) as SpecialEducationServiceExitDate
+					select p.K12StudentStudentIdentifierState, idea.DimIdeaPartBStatusId, lea.DimLeaId, MAX(d.DateValue) as SpecialEducationServiceExitDate
 					from rds.' + @factTable + ' fact '
 
 			if @reportLevel = 'lea'
@@ -3300,7 +3300,7 @@ BEGIN
 						ELSE -1
 					END <> -1
 				inner join rds.DimIdeaPartBStatuses idea 
-					on fact.IdeaStatusId = idea.DimIdeaStatusId
+					on fact.IdeaStatusId = idea.DimIdeaPartBStatusId
 				where idea.SpecialEducationExitReasonEdFactsCode <> ''MISSING'''
 			
 			if(@toggleBasisOfExit = 0)
@@ -3317,10 +3317,10 @@ BEGIN
 
 			set @sqlCountJoins = @sqlCountJoins + '
 				and idea.IdeaEducationalEnvironmentForSchoolAgeEdFactsCode <> ''PPPS''
-				group by p.K12StudentStudentIdentifierState, idea.DimIdeaStatusId, lea.DimLeaId 
+				group by p.K12StudentStudentIdentifierState, idea.DimIdeaPartBStatusId, lea.DimLeaId 
 			) rules 
 				on p.K12StudentStudentIdentifierState = rules.K12StudentStudentIdentifierState
-				and fact.IdeaStatusId = rules.DimIdeaStatusId 
+				and fact.IdeaStatusId = rules.DimIdeaPartBStatusId 
 				and fact.LeaId = rules.DimLeaId
 			inner join rds.DimDates exitDate 
 				on rules.SpecialEducationServiceExitDate = exitDate.DateValue 
@@ -3382,7 +3382,7 @@ BEGIN
 							ELSE -1
 						END <> -1
 					inner join rds.DimIdeaPartBStatuses rdis 
-						on fact.IdeaStatusId = rdis.DimIdeaStatusId
+						on fact.IdeaStatusId = rdis.DimIdeaPartBStatusId
 					inner join rds.DimIdeaDisabilityTypes rdidt 
 						on fact.PrimaryDisabilityTypeId = rdidt.DimIdeaDisabilityTypeId
 					where rdis.IdeaIndicatorEdFactsCode = ''IDEA''
@@ -3470,7 +3470,7 @@ BEGIN
 			set @sqlCountJoins = @sqlCountJoins + '
 				inner join #rules rules
 					on stu.K12StudentStudentIdentifierState = rules.K12StudentStudentIdentifierState
-					and fact.IdeaStatusId = rules.DimIdeaStatusId '
+					and fact.IdeaStatusId = rules.DimIdeaPartBStatusId '
 		end
 		else if @reportCode in ('088', '143')
 		begin
@@ -3478,7 +3478,7 @@ BEGIN
 			set @sqlCountJoins = @sqlCountJoins + '
 				inner join #RULES rules 
 					on stu.K12StudentStudentIdentifierState = rules.K12StudentStudentIdentifierState
-					and fact.IdeaStatusId = rules.DimIdeaStatusId 
+					and fact.IdeaStatusId = rules.DimIdeaPartBStatusId 
 					and fact.DisciplineStatusId = rules.DimDisciplineStatusId '
 
 			if CHARINDEX('DisciplinaryActionTaken', @categorySetReportFieldList) > 0 and CHARINDEX('IdeaInterimRemoval', @categorySetReportFieldList) > 0
@@ -3665,7 +3665,7 @@ BEGIN
 						ELSE -1
 					END <> -1
                 inner join rds.DimIdeaPartBStatuses rdis 
-					on fact.IdeaStatusId = rdis.DimIdeaStatusId
+					on fact.IdeaStatusId = rdis.DimIdeaPartBStatusId
 				inner join rds.DimGradeLevels rdgl 
 					on fact.GradeLevelId = rdgl.DimGradeLevelId
                 where rdis.IdeaEducationalEnvironmentForSchoolAgeCode <> ''PPPS''
@@ -3756,7 +3756,7 @@ BEGIN
 		begin
 			set @sqlCountJoins = @sqlCountJoins + '
 				inner join (
-					select distinct fact.K12Student_CurrentId, ideaStatus.DimIdeaStatusId
+					select distinct fact.K12Student_CurrentId, ideaStatus.DimIdeaPartBStatusId
 					from rds.' + @factTable + ' fact '
 
 			if @reportLevel = 'lea'
@@ -3782,17 +3782,17 @@ BEGIN
 					and fact.FactTypeId = @dimFactTypeId
 					and IIF(fact.K12SchoolId > 0, fact.K12SchoolId, fact.LeaId) <> -1
 				inner join rds.DimIdeaPartBStatuses ideaStatus 
-					on fact.IdeaStatusId = ideaStatus.DimIdeaStatusId
+					on fact.IdeaStatusId = ideaStatus.DimIdeaPartBStatusId
 				where ideaStatus.IdeaEducationalEnvironmentForSchoolAgeCode <> ''MISSING''
 			) rules 
 				on fact.K12Student_CurrentId = rules.K12Student_CurrentId 
-				and fact.IdeaStatusId = rules.DimIdeaStatusId'
+				and fact.IdeaStatusId = rules.DimIdeaPartBStatusId'
 		end
 		else if @reportCode in ('yeartoyearexitcount')
 		begin
 			set @sqlCountJoins = @sqlCountJoins + '
 				inner join (
-					select distinct fact.K12Student_CurrentId, p.K12StudentStudentIdentifierState, ideaStatus.DimIdeaStatusId
+					select distinct fact.K12Student_CurrentId, p.K12StudentStudentIdentifierState, ideaStatus.DimIdeaPartBStatusId
 					from rds.' + @factTable + ' fact '
 
 			if @reportLevel = 'lea'
@@ -3820,11 +3820,11 @@ BEGIN
 					and fact.FactTypeId = @dimFactTypeId
 					and IIF(fact.K12SchoolId > 0, fact.K12SchoolId, fact.LeaId) <> -1
 				inner join rds.DimIdeaPartBStatuses ideaStatus 
-					on fact.IdeaStatusId = ideaStatus.DimIdeaStatusId
+					on fact.IdeaStatusId = ideaStatus.DimIdeaPartBStatusId
 				where ideaStatus.SpecialEducationExitReasonCode <> ''MISSING''
 			) rules 
 				on fact.K12Student_CurrentId = rules.K12Student_CurrentId 
-				and fact.IdeaStatusId = rules.DimIdeaStatusId'
+				and fact.IdeaStatusId = rules.DimIdeaPartBStatusId'
 		end
 		else if @reportCode in ('yeartoyearremovalcount')
 		begin
@@ -4026,7 +4026,7 @@ BEGIN
 			begin
 				set @sqlCountJoins = @sqlCountJoins + '
 					inner join (
-						select distinct fact.K12Student_CurrentId, p.K12StudentStudentIdentifierState, ideaStatus.DimIdeaStatusId
+						select distinct fact.K12Student_CurrentId, p.K12StudentStudentIdentifierState, ideaStatus.DimIdeaPartBStatusId
 						from rds.' + @factTable + ' fact '
 
 				if @reportLevel = 'lea'
@@ -4055,17 +4055,17 @@ BEGIN
 						and fact.FactTypeId = @dimFactTypeId
 						and IIF(fact.K12SchoolId > 0, fact.K12SchoolId, fact.LeaId) <> -1
 					inner join rds.DimIdeaPartBStatuses ideaStatus 
-						on fact.IdeaStatusId = ideaStatus.DimIdeaStatusId
+						on fact.IdeaStatusId = ideaStatus.DimIdeaPartBStatusId
 					where ideaStatus.IdeaEducationalEnvironmentForEarlyChildhoodEdFactsCode <> ''MISSING''
 				) rules 
 					on fact.K12Student_CurrentId = rules.K12Student_CurrentId 
-					and fact.IdeaStatusId = rules.DimIdeaStatusId'
+					and fact.IdeaStatusId = rules.DimIdeaPartBStatusId'
 			end
 			else if @categorySetCode like ('schoolage%')
 			begin
 				set @sqlCountJoins = @sqlCountJoins + '
 					inner join (
-						select distinct fact.K12Student_CurrentId, p.K12StudentStudentIdentifierState, ideaStatus.DimIdeaStatusId
+						select distinct fact.K12Student_CurrentId, p.K12StudentStudentIdentifierState, ideaStatus.DimIdeaPartBStatusId
 						from rds.' + @factTable + ' fact '
 
 				if @reportLevel = 'lea'
@@ -4094,11 +4094,11 @@ BEGIN
 						and fact.FactTypeId = @dimFactTypeId
 						and IIF(fact.K12SchoolId > 0, fact.K12SchoolId, fact.LeaId) <> -1
 					inner join rds.DimIdeaPartBStatuses ideaStatus 
-						on fact.IdeaStatusId = ideaStatus.DimIdeaStatusId
+						on fact.IdeaStatusId = ideaStatus.DimIdeaPartBStatusId
 					where ideaStatus.IdeaEducationalEnvironmentForSchoolAgeEdFactsCode <> ''MISSING''
 				) rules 
 					on fact.K12Student_CurrentId = rules.K12Student_CurrentId 
-					and fact.IdeaStatusId = rules.DimIdeaStatusId'
+					and fact.IdeaStatusId = rules.DimIdeaPartBStatusId'
 			end
 			else if @categorySetCode like ('raceethnic%')
 			begin
@@ -4264,7 +4264,7 @@ BEGIN
 		begin
 			set @sqlCountJoins = @sqlCountJoins + '
 				inner join (
-					select distinct fact.K12Student_CurrentId, idea.DimIdeaStatusId, p.K12StudentStudentIdentifierState
+					select distinct fact.K12Student_CurrentId, idea.DimIdeaPartBStatusId, p.K12StudentStudentIdentifierState
 					from rds.' + @factTable + ' fact '
 
 			if @reportLevel = 'lea'
@@ -4293,11 +4293,11 @@ BEGIN
 					and fact.FactTypeId = @dimFactTypeId
 					and IIF(fact.K12SchoolId > 0, fact.K12SchoolId, fact.LeaId) <> -1
 				inner join rds.DimIdeaPartBStatuses idea 
-					on fact.IdeaStatusId = idea.DimIdeaStatusId
+					on fact.IdeaStatusId = idea.DimIdeaPartBStatusId
 				where idea.SpecialEducationExitReasonCode <> ''MISSING''
 			) rules 
 				on fact.K12Student_CurrentId = rules.K12Student_CurrentId 
-				and fact.IdeaStatusId = rules.DimIdeaStatusId'
+				and fact.IdeaStatusId = rules.DimIdeaPartBStatusId'
 		end
 		else if @reportCode in ('121')
 		begin
