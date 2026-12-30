@@ -68,8 +68,10 @@ export class MetadataComponent implements AfterViewInit, OnDestroy {
     callFSmetaAPI()
     {
         this.isprocessing = true;
-        this.metadataStatusMessage = "The metadata is currently being processed.";
+        this.metadataStatusMessage = "The metadata update is queued and will start shortly.";
         this.metadataCss('PROCESSING');
+        // The update runs in the background; give it a moment to record its status before polling again.
+        this.lastTriggerTime = moment.utc();
 
         this._fsmetadatapdateService.callFSMetaServc(this.selSY)
             .subscribe({

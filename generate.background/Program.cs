@@ -21,6 +21,8 @@ using generate.infrastructure.Repositories.IDS;
 using generate.infrastructure.Repositories.RDS;
 using generate.infrastructure.Repositories.Staging;
 using generate.infrastructure.Services;
+using generate.infrastructure.Services.Metadata;
+using Microsoft.Extensions.Options;
 using generate.infrastructure.Utilities;
 using generate.testdata.DataGenerators;
 using generate.testdata.Helpers;
@@ -57,6 +59,7 @@ builder.Logging.AddSerilog(new LoggerConfiguration()
 
 builder.Services.Configure<AppSettings>(builder.Configuration.GetSection("AppSettings"));
 builder.Services.Configure<DataSettings>(builder.Configuration.GetSection("Data"));
+builder.Services.Configure<MetadataUpdateOptions>(builder.Configuration.GetSection("AppSettings"));
 
 bool enableAzureDeployment = builder.Configuration.GetValue<bool>("AppSettings:EnableAzureDeployment");
 
@@ -115,7 +118,17 @@ builder.Services.AddScoped<IStagingTestDataProfile, StagingTestDataProfile>();
 // Services            
 builder.Services.AddScoped<IMigrationService, MigrationService>();
 builder.Services.AddScoped<IAppUpdateService, AppUpdateService>();
+
+// Metadata update: queued by MetadataUpdateController, run by MetadataUpdateJob.
 builder.Services.AddScoped<IFSMetadataUpdateService, MetadataUpdateService>();
+builder.Services.AddScoped<MetadataUpdateJob>();
+builder.Services.AddHttpClient<WebServiceMetadataSource>(client => client.Timeout = TimeSpan.FromMinutes(10));
+builder.Services.AddScoped<FileMetadataSource>();
+builder.Services.AddScoped<IMetadataSource>(provider =>
+    provider.GetRequiredService<IOptions<MetadataUpdateOptions>>().Value.UseWebService
+        ? provider.GetRequiredService<WebServiceMetadataSource>()
+        : provider.GetRequiredService<FileMetadataSource>());
+
 builder.Services.AddHangfireServer();
 
 // Repositories
@@ -174,6 +187,32 @@ app.UseHangfireDashboard("", new DashboardOptions
     Authorization = new[] { new AuthorizationFilter() },
     AppPath = null
 });
+
+// Older versions could schedule a recurring metadata refresh under this id. The method it ran no longer
+// exists, so remove the job wherever it is still registered.
+try
+{
+    RecurringJob.RemoveIfExists("FSmetaServc");
+}
+catch (Exception ex)
+{
+    Log.Warning(ex, "Could not remove the retired FSmetaServc recurring job");
+}
+
+// No metadata update runs before the Hangfire server starts, so one still recorded as processing was cut
+// off by a shutdown and its transaction rolled back. If Hangfire requeues it, the job records its own status.
+try
+{
+    using var scope = app.Services.CreateScope();
+    if (scope.ServiceProvider.GetRequiredService<IFSMetadataUpdateService>().RecoverInterruptedUpdate())
+    {
+        Log.Warning("Marked an interrupted metadata update as failed");
+    }
+}
+catch (Exception ex)
+{
+    Log.Warning(ex, "Could not check for an interrupted metadata update");
+}
 
 try
 {

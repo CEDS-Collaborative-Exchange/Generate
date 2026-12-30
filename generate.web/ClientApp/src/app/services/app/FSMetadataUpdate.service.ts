@@ -21,9 +21,6 @@ export class FSMetadataUpdate extends BaseService {
   
         return this.http.get(url, { observe: 'response' })
             .pipe(
-                map(resp => {
-                    return resp.body['successMessage'];
-                    }),
                     tap(resp => {
                         this.log(`callFSMetaServc`);
                     }),

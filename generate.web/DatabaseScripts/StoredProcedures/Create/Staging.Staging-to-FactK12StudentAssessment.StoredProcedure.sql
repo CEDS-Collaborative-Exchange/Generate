@@ -54,8 +54,6 @@ BEGIN
 		FROM RDS.DimSchoolYears
 		WHERE SchoolYear = @SchoolYear
 
-	-- No longer using #dimPeople temp table - direct join to DimPeople_Current
-
 	--Create the temp views (and any relevant indexes) needed for this domain
 	-- #vwAssessments
 		SELECT *
