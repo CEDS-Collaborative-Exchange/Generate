@@ -37,8 +37,6 @@ namespace generate.core.Models.RDS
         public string SPECIALEDUCATIONEXITREASON { get; set; }
         public string IDEADISABILITYTYPE { get; set; }
         public string IDEAINDICATOR { get; set; }
-        public string IDEAEDUCATIONALENVIRONMENTFOREARLYCHILDHOOD { get; set; }
-        public string IDEAEDUCATIONALENVIRONMENTFORSCHOOLAGE { get; set; }
 
 
         public string SECTION504STATUS { get; set; }

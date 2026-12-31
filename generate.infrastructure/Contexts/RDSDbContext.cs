@@ -3601,9 +3601,6 @@ namespace generate.infrastructure.Contexts
                 entity
                  .Property(x => x.IDEAINDICATOR)
                  .HasMaxLength(50);
-                entity
-                   .Property(x => x.IDEAEDUCATIONALENVIRONMENTFOREARLYCHILDHOOD)
-                   .HasMaxLength(50);
                 
                 entity
                     .Property(x => x.SECTION504STATUS)
