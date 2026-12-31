@@ -165,6 +165,9 @@ BEGIN
 		inner join App.FactTable_DimensionTables fd on d.DimensionTableId = fd.DimensionTableId
 		inner join App.FactTables ft on fd.FactTableId = ft.FactTableId
 		where ft.FactTableName = @factTable 
+		--CIID-5858: these fields come from DimIdeaStatuses but are not columns in the Discipline report table
+		and not (@factReportTable = 'ReportEDFactsK12StudentDisciplines'
+			and upper(d.DimensionFieldName) in ('IDEAEDUCATIONALENVIRONMENTFOREARLYCHILDHOOD', 'IDEAEDUCATIONALENVIRONMENTFORSCHOOLAGE'))
 	end
 	
 	-- Get Categories used in this report
