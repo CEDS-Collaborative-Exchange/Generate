@@ -16,7 +16,7 @@ SELECT		 		Fact.K12StudentId
 					, Fact.RaceId
 					, LEAs.LeaIdentifierSea
 					, LEAs.LeaIdentifierNces
-					, Fact.IdeaStatusId					
+					, Fact.IdeaPartBStatusId					
 					, Fact.GradeLevelId
 					, Fact.AgeId					
 					, rdds.DisciplineMethodOfChildrenWithDisabilitiesEdFactsCode
@@ -33,7 +33,7 @@ SELECT		 		Fact.K12StudentId
 		LEFT JOIN  	RDS.DimPeople					rdp				on fact.K12StudentId		= rdp.DimPersonId
 		LEFT JOIN  	RDS.DimLeas                     LEAs            ON Fact.LeaId               = LEAs.DimLeaId
 		LEFT JOIN  	RDS.DimK12Schools               Schools         ON Fact.K12SchoolId         = Schools.DimK12SchoolId
-		LEFT JOIN  	RDS.DimIdeaStatuses				rdis 			ON fact.IdeaStatusId		= rdis.DimIdeaStatusId
+		LEFT JOIN  	RDS.DimIdeaPartBStatuses		rdis 			ON fact.IdeaPartBStatusId	= rdis.DimIdeaPartBStatusId
 		LEFT JOIN   RDS.DimAges                     Ages            ON Fact.AgeId               = Ages.DimAgeId      
 		LEFT JOIN   RDS.DimRaces                    Races           ON Fact.RaceId              = Races.DimRaceId
 		LEFT JOIN  	RDS.DimIdeaDisabilityTypes		IDEADisability  ON Fact.PrimaryDisabilityTypeId = IDEADisability.DimIdeaDisabilityTypeId

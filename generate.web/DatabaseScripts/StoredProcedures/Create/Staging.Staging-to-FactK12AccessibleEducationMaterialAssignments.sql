@@ -22,7 +22,7 @@ BEGIN
 		,[EntryGradeLevelId]
 		,[FosterCareStatusId]
 		,[HomelessnessStatusId]
-		,[IdeaStatusId]
+		,[IdeaPartBStatusId]
 		,[ImmigrantStatusId]
 		,[K12CourseId]
 		,[K12DemographicId]
@@ -73,7 +73,7 @@ BEGIN
 		, ISNULL(rgls.DimGradeLevelId, -1)									EntryGradeLevelId
 		, -1																FosterCareStatusId
 		, -1																HomelessnessStatusId
-		, ISNULL(rdis.DimIdeaPartBStatusId, -1)								IdeaStatusId
+		, ISNULL(rdis.DimIdeaPartBStatusId, -1)								IdeaPartBStatusId
 		, -1																ImmigrantStatusId	
 		, ISNULL(rdkc.DimK12CourseId, -1)									K12CourseId
 		, ISNULL(rdkd.DimK12DemographicId, -1)								K12DemographicId

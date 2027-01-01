@@ -49,7 +49,7 @@ AS
 	LEFT JOIN	RDS.DimEnglishLearnerStatuses				EL			ON Fact.EnglishLearnerStatusId				= EL.DimEnglishLearnerStatusId
 	LEFT JOIN	RDS.DimEconomicallyDisadvantagedStatuses	EcoDis		ON Fact.EconomicallyDisadvantagedStatusId	= EcoDis.DimEconomicallyDisadvantagedStatusId
 	LEFT JOIN	RDS.DimHomelessnessStatuses					Home		ON Fact.HomelessnessStatusId				= Home.DimHomelessnessStatusId
-	LEFT JOIN	RDS.DimIdeaPartBStatuses					Idea		ON Fact.IdeaStatusId						= Idea.DimIdeaPartBStatusId
+	LEFT JOIN	RDS.DimIdeaPartBStatuses					Idea		ON Fact.IdeaPartBStatusId					= Idea.DimIdeaPartBStatusId
 	LEFT JOIN	RDS.DimDisabilityStatuses					Sec504		ON Fact.DisabilityStatusId					= Sec504.DimDisabilityStatusId
 	LEFT JOIN	RDS.DimRaces								Races		ON Fact.RaceId								= Races.DimRaceId
 

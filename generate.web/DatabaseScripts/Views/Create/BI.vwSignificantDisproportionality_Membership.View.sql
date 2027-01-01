@@ -15,7 +15,7 @@ AS
 					, LEAs.LeaIdentifierSea
 					, LEAs.LeaIdentifierNces
 					, Fact.RaceId
-					, Fact.IdeaStatusId			
+					, Fact.IdeaPartBStatusId			
 					, Fact.GradeLevelId
 					, Fact.AgeId
 					, 1 AS MembershipStudentCount

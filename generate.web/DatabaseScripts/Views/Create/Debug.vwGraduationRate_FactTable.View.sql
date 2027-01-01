@@ -51,7 +51,7 @@ AS
 	LEFT JOIN	RDS.DimRaces								Races		ON Fact.RaceId								= Races.DimRaceId
 	LEFT JOIN	RDS.BridgeLeaGradeLevels					LeaGrades	ON LEAs.DimLeaId							= LeaGrades.LeaId
 	LEFT JOIN	RDS.BridgeK12SchoolGradeLevels				SchGrades	ON Schools.DimK12SchoolId					= SchGrades.K12SchoolId
-	LEFT JOIN	RDS.DimIdeaPartBStatuses					Idea		ON Fact.IdeaStatusId						= Idea.DimIdeaPartBStatusId
+	LEFT JOIN	RDS.DimIdeaPartBStatuses					Idea		ON Fact.IdeaPartBStatusId					= Idea.DimIdeaPartBStatusId
 	LEFT JOIN	RDS.DimEnglishLearnerStatuses				EL			ON Fact.EnglishLearnerStatusId				= EL.DimEnglishLearnerStatusId
 	LEFT JOIN	RDS.DimHomelessnessStatuses					Home		ON Fact.HomelessnessStatusId				= Home.DimHomelessnessStatusId
 	LEFT JOIN	RDS.DimFosterCareStatuses					Foster		ON Fact.FosterCareStatusId					= Foster.DimFosterCareStatusId

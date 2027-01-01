@@ -88,7 +88,7 @@ AS
 			, [EnglishLearnerStatusId]                        INT NULL
 			, [K12EnrollmentStatusId]                         INT NULL
 			, [K12DemographicId]                              INT NULL
-			, [IdeaStatusId]                                  INT NULL
+			, [IdeaPartBStatusId]                             INT NULL
 			, [HomelessnessStatusId]                          INT NULL
 			, [EconomicallyDisadvantagedStatusId]             INT NULL
 			, [FosterCareStatusId]                            INT NULL
@@ -107,8 +107,8 @@ AS
 			, [StatusEndDateEnglishLearnerId]                 INT NULL
 			, [StatusStartDateHomelessnessId]                 INT NULL
 			, [StatusEndDateHomelessnessId]                   INT NULL
-			, [StatusStartDateIdeaId]                         INT NULL
-			, [StatusEndDateIdeaId]                           INT NULL
+			, [StatusStartDateIdeaPartBId]                    INT NULL
+			, [StatusEndDateIdeaPartBId]                      INT NULL
 			, [StatusStartDateMigrantId]                      INT NULL
 			, [StatusEndDateMigrantId]                        INT NULL
 			, [StatusStartDateMilitaryConnectedStudentId]     INT NULL
@@ -433,11 +433,11 @@ AS
 
 
 	UPDATE #Facts
-	SET   IdeaStatusId									= rdis.DimIdeaPartBStatusId
+	SET   IdeaPartBStatusId								= rdis.DimIdeaPartBStatusId
 		, PrimaryDisabilityTypeId						= rdidtPrimary.DimIdeaDisabilityTypeId
 		, SecondaryDisabilityTypeId						= rdidtSecondary.DimIdeaDisabilityTypeId
-		, StatusStartDateIdeaId							= rddiStart.DimDateId 
-		, StatusEndDateIdeaId							= rddiEnd.DimDateId 
+		, StatusStartDateIdeaPartBId					= rddiStart.DimDateId 
+		, StatusEndDateIdeaPartBId						= rddiEnd.DimDateId 
 	FROM #Facts f
 	JOIN Staging.K12Enrollment ske
 		ON f.StagingId = ske.Id
@@ -660,7 +660,7 @@ AS
 		, [EnglishLearnerStatusId]                        
 		, [K12EnrollmentStatusId]                         
 		, [K12DemographicId]                              
-		, [IdeaStatusId]                                  
+		, [IdeaPartBStatusId]                                  
 		, [HomelessnessStatusId]                          
 		, [EconomicallyDisadvantagedStatusId]             
 		, [FosterCareStatusId]                            
@@ -679,8 +679,8 @@ AS
 		, [StatusEndDateEnglishLearnerId]                 
 		, [StatusStartDateHomelessnessId]                 
 		, [StatusEndDateHomelessnessId]                   
-		, [StatusStartDateIdeaId]                         
-		, [StatusEndDateIdeaId]                           
+		, [StatusStartDateIdeaPartBId]                         
+		, [StatusEndDateIdeaPartBId]                           
 		, [StatusStartDateMigrantId]                      
 		, [StatusEndDateMigrantId]                        
 		, [StatusStartDateMilitaryConnectedStudentId]     
@@ -719,7 +719,7 @@ AS
 		, ISNULL([EnglishLearnerStatusId]                        , -1)
 		, ISNULL([K12EnrollmentStatusId]                         , -1)
 		, ISNULL([K12DemographicId]                              , -1)
-		, ISNULL([IdeaStatusId]                                  , -1)
+		, ISNULL([IdeaPartBStatusId]                             , -1)
 		, ISNULL([HomelessnessStatusId]                          , -1)
 		, ISNULL([EconomicallyDisadvantagedStatusId]             , -1)
 		, ISNULL([FosterCareStatusId]                            , -1)
@@ -738,8 +738,8 @@ AS
 		, ISNULL([StatusEndDateEnglishLearnerId]                 , -1)
 		, ISNULL([StatusStartDateHomelessnessId]                 , -1)
 		, ISNULL([StatusEndDateHomelessnessId]                   , -1)
-		, ISNULL([StatusStartDateIdeaId]                         , -1)
-		, ISNULL([StatusEndDateIdeaId]                           , -1)
+		, ISNULL([StatusStartDateIdeaPartBId]                    , -1)
+		, ISNULL([StatusEndDateIdeaPartBId]                      , -1)
 		, ISNULL([StatusStartDateMigrantId]                      , -1)
 		, ISNULL([StatusEndDateMigrantId]                        , -1)
 		, ISNULL([StatusStartDateMilitaryConnectedStudentId]     , -1)

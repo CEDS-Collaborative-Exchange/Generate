@@ -130,7 +130,7 @@ BEGIN
 					, [SecondaryDisabilityTypeId]           		INT NULL
 					, [FosterCareStatusId]                  		INT NULL
 					, [TitleIIIStatusId]                    		INT NULL
-					, [IdeaStatusId]                        		INT NULL
+					, [IdeaPartBStatusId]                      		INT NULL
 					, [MigrantStatusId]                     		INT NULL
 					, [K12DemographicId]                    		INT NULL
 					, [EconomicallyDisadvantagedStatusId]   		INT NULL
@@ -148,7 +148,7 @@ BEGIN
 		, [LeaAccountabilityId]                  
 		, [LeaAttendanceId]                      
 		, [LeaFundingId]                         
-		, [LeaGraduationID]                      
+		, [LeaGraduationId]                      
 		, [LeaIndividualizedEducationProgramId]  
 		, [IeuId]  
 		, [SeaId]                                
@@ -325,7 +325,7 @@ BEGIN
 		AND ISNULL(sd.DisabilityDeterminationSourceType, 'MISSING')		= ISNULL(rdds.DisabilityDeterminationSourceTypeMap, rdds.DisabilityDeterminationSourceTypeCode)
 
 	UPDATE #Facts
-	SET  IdeaStatusId	= rdis.DimIdeaPartBStatusId
+	SET  IdeaPartBStatusId	= rdis.DimIdeaPartBStatusId
 	FROM #Facts f
 	JOIN Staging.K12Enrollment ske
 		ON f.StagingId	= ske.Id
@@ -406,61 +406,62 @@ BEGIN
 		AND ISNULL(spptiii.Proficiency_TitleIII, 'MISSING')						= ISNULL(rdtiiis.ProficiencyStatusMap, rdtiiis.ProficiencyStatusCode)
 
 	INSERT INTO [RDS].[FactK12StudentSeclusionsOrRestraints] (
-						[SchoolYearId]   
-					, [DataCollectionId]
-					, [K12SchoolId]                         
-					, [LeaAccountabilityId]                 
-					, [LeaAttendanceId]                     
-					, [LeaFundingId]                        
-					, [LeaGraduationId]                     
-					, [LeaIndividualizedEducationProgramId] 
-					, [IeuId]                               
-					, [SeaId]                               
-					, [K12StudentId]                        
-					, [AgeId]                               
-					, [GradeLevelId]                        
-					, [SeclusionOrRestraintDateId]          
-					, [HomelessnessStatusId]                
-					, [ImmigrantStatusId]                   
-					, [PrimaryDisabilityTypeId]             
-					, [SecondaryDisabilityTypeId]           
-					, [FosterCareStatusId]                  
-					, [TitleIIIStatusId]                    
-					, [IdeaStatusId]                        
-					, [MigrantStatusId]                     
-					, [K12DemographicId]                    
-					, [EconomicallyDisadvantagedStatusId]   
-					, [DisabilityStatusId]                  
-					, [SeclusionOrRestraintStatusId]        
-					, [SeclusionOrRestraintCount]           
-				)
-SELECT		  ISNULL([SchoolYearId]								, -1)
-			, ISNULL([DataCollectionId]							, -1)
-			, ISNULL([K12SchoolId]								, -1)
-			, ISNULL([LeaAccountabilityId]						, -1)
-			, ISNULL([LeaAttendanceId]							, -1)
-			, ISNULL([LeaFundingId]								, -1)
-			, ISNULL([LeaGraduationID]							, -1)
-			, ISNULL([LeaIndividualizedEducationProgramId]		, -1)
-			, ISNULL([IeuId]									, -1)
-			, ISNULL([SeaId]									, -1)
-			, ISNULL([K12StudentId]								, -1)
-			, ISNULL([AgeId]									, -1)
-			, ISNULL([GradeLevelId]								, -1)                      
-			, ISNULL([SeclusionOrRestraintDateId]				, -1)
-			, ISNULL([HomelessnessStatusId]						, -1)
-			, ISNULL([ImmigrantStatusId]						, -1)
-			, ISNULL([PrimaryDisabilityTypeId]					, -1)
-			, ISNULL([SecondaryDisabilityTypeId]				, -1)
-			, ISNULL([FosterCareStatusId]						, -1)
-			, ISNULL([TitleIIIStatusId]							, -1)
-			, ISNULL([IdeaStatusId]								, -1)
-			, ISNULL([MigrantStatusId]							, -1)
-			, ISNULL([K12DemographicId]							, -1)
-			, ISNULL([EconomicallyDisadvantagedStatusId]		, -1)
-			, ISNULL([DisabilityStatusId]						, -1)
-			, ISNULL([SeclusionOrRestraintStatusId]				, -1)
-			, ISNULL([SeclusionOrRestraintCount]				, -1)
+		[SchoolYearId]   
+		, [DataCollectionId]
+		, [K12SchoolId]                         
+		, [LeaAccountabilityId]                 
+		, [LeaAttendanceId]                     
+		, [LeaFundingId]                        
+		, [LeaGraduationId]                     
+		, [LeaIndividualizedEducationProgramId] 
+		, [IeuId]                               
+		, [SeaId]                               
+		, [K12StudentId]                        
+		, [AgeId]                               
+		, [GradeLevelId]                        
+		, [SeclusionOrRestraintDateId]          
+		, [HomelessnessStatusId]                
+		, [ImmigrantStatusId]                   
+		, [PrimaryDisabilityTypeId]             
+		, [SecondaryDisabilityTypeId]           
+		, [FosterCareStatusId]                  
+		, [TitleIIIStatusId]                    
+		, [IdeaPartBStatusId]                        
+		, [MigrantStatusId]                     
+		, [K12DemographicId]                    
+		, [EconomicallyDisadvantagedStatusId]   
+		, [DisabilityStatusId]                  
+		, [SeclusionOrRestraintStatusId]        
+		, [SeclusionOrRestraintCount]           
+	)
+	SELECT		  
+		ISNULL([SchoolYearId]								, -1)
+		, ISNULL([DataCollectionId]							, -1)
+		, ISNULL([K12SchoolId]								, -1)
+		, ISNULL([LeaAccountabilityId]						, -1)
+		, ISNULL([LeaAttendanceId]							, -1)
+		, ISNULL([LeaFundingId]								, -1)
+		, ISNULL([LeaGraduationId]							, -1)
+		, ISNULL([LeaIndividualizedEducationProgramId]		, -1)
+		, ISNULL([IeuId]									, -1)
+		, ISNULL([SeaId]									, -1)
+		, ISNULL([K12StudentId]								, -1)
+		, ISNULL([AgeId]									, -1)
+		, ISNULL([GradeLevelId]								, -1)                      
+		, ISNULL([SeclusionOrRestraintDateId]				, -1)
+		, ISNULL([HomelessnessStatusId]						, -1)
+		, ISNULL([ImmigrantStatusId]						, -1)
+		, ISNULL([PrimaryDisabilityTypeId]					, -1)
+		, ISNULL([SecondaryDisabilityTypeId]				, -1)
+		, ISNULL([FosterCareStatusId]						, -1)
+		, ISNULL([TitleIIIStatusId]							, -1)
+		, ISNULL([IdeaPartBStatusId]						, -1)
+		, ISNULL([MigrantStatusId]							, -1)
+		, ISNULL([K12DemographicId]							, -1)
+		, ISNULL([EconomicallyDisadvantagedStatusId]		, -1)
+		, ISNULL([DisabilityStatusId]						, -1)
+		, ISNULL([SeclusionOrRestraintStatusId]				, -1)
+		, ISNULL([SeclusionOrRestraintCount]				, -1)
 	FROM #Facts
 	
 	IF OBJECT_ID(N'tempdb..#vwDimDisabilityStatuses') IS NOT NULL DROP TABLE #vwDimDisabilityStatuses

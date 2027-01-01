@@ -14,7 +14,7 @@ SELECT
 	dis.IdeaEducationalEnvironmentForSchoolAgeCode, 
 	dis.IdeaEducationalEnvironmentForSchoolAgeDescription 
 FROM 		RDS.FactK12StudentCounts 		fsc
-INNER JOIN 	RDS.DimIdeaStatuses				dis					ON fsc.IdeaStatusId = dis.DimIdeaStatusId
+INNER JOIN 	RDS.DimIdeaPartBStatuses		dis					ON fsc.IdeaPartBStatusId = dis.DimIdeaPartBStatusId
 INNER JOIN	RDS.DimIdeaDisabilityTypes		IDEAType			ON fsc.PrimaryDisabilityTypeId = IDEAType.DimIdeaDisabilityTypeId
 LEFT JOIN	RDS.DimAges						Ages				ON fsc.AgeId					= Ages.DimAgeId      
 LEFT JOIN 	RDS.DimLeas						dl					ON fsc.LeaId = dl.DimLeaId

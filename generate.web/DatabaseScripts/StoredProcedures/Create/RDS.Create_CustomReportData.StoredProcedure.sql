@@ -315,7 +315,7 @@ BEGIN
 					inner join rds.DimSchoolYears d on f.SchoolYearId = d.DimSchoolYearId
 					inner join rds.DimFactTypes ft on f.FactTypeId = ft.DimFactTypeId
 					inner join rds.DimK12Schools s on f.K12SchoolId = s.DimK12SchoolId
-					inner join rds.DimIdeaPartBStatuses i on f.IdeaStatusId = i.DimIdeaPartBStatusId
+					inner join rds.DimIdeaPartBStatuses i on f.IdeaPartBStatusId = i.DimIdeaPartBStatusId
 					inner join rds.DimIdeaDisabilityTypes dt on f.PrimaryDisabilityTypeId = dt.DimIdeaDisabilityTypeId
 					inner join rds.DimAges a on f.AgeId = a.DimAgeId
 					inner join rds.DimLeas l on l.DimLeaID = f.LeaId
@@ -362,7 +362,7 @@ BEGIN
 					inner join rds.DimSchoolYears d on f.SchoolYearId = d.DimSchoolYearId
 					inner join rds.DimFactTypes ft on f.FactTypeId = ft.DimFactTypeId
 					inner join rds.DimK12Schools s on f.K12SchoolId = s.DimK12SchoolId
-					inner join rds.DimIdeaPartBStatuses i on f.IdeaStatusId = i.DimIdeaPartBStatusId
+					inner join rds.DimIdeaPartBStatuses i on f.IdeaPartBStatusId = i.DimIdeaPartBStatusId
 					inner join rds.DimIdeaDisabilityTypes dt on f.PrimaryDisabilityTypeId = dt.DimIdeaDisabilityTypeId
 					inner join rds.DimAges a on f.AgeId = a.DimAgeId
 					where ft.FactTypeCode = @dimFactTypeCode
@@ -628,7 +628,7 @@ BEGIN
 					inner join rds.DimSchoolYears d on f.SchoolYearId = d.DimSchoolYearId
 					inner join rds.DimFactTypes ft on f.FactTypeId = ft.DimFactTypeId
 					inner join rds.DimK12Schools s on f.K12SchoolId = s.DimK12SchoolId
-					inner join rds.DimIdeaPartBStatuses i on f.IdeaStatusId = i.DimIdeaPartBStatusId
+					inner join rds.DimIdeaPartBStatuses i on f.IdeaPartBStatusId = i.DimIdeaPartBStatusId
 					inner join rds.DimIdeaDisabilityTypes dt on f.PrimaryDisabilityTypeId = dt.DimIdeaDisabilityTypeId
 					inner join rds.DimRaces r on f.RaceId = r.DimRaceId
 					inner join rds.DimAges a on f.AgeId = a.DimAgeId
@@ -682,7 +682,7 @@ BEGIN
 					inner join rds.DimSchoolYears d on f.SchoolYearId = d.DimSchoolYearId
 					inner join rds.DimFactTypes ft on f.FactTypeId = ft.DimFactTypeId
 					inner join rds.DimK12Schools s on f.K12SchoolId = s.DimK12SchoolId
-					inner join rds.DimIdeaPartBStatuses i on f.IdeaStatusId = i.DimIdeaPartBStatusId
+					inner join rds.DimIdeaPartBStatuses i on f.IdeaPartBStatusId = i.DimIdeaPartBStatusId
 					inner join rds.DimIdeaDisabilityTypes dt on f.PrimaryDisabilityTypeId = dt.DimIdeaDisabilityTypeId
 					inner join rds.DimRaces r on f.RaceId = r.DimRaceId
 					inner join rds.DimAges a on f.AgeId = a.DimAgeId
@@ -988,7 +988,7 @@ BEGIN
 					--	inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
 					--	inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
 					--	inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
-					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaStatusId = i.DimIdeaStatusId
+					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaPartBStatusId = i.DimIdeaPartBStatusId
 					--	inner join rds.DimDemographics demo on demo.Dimdemographicid = f.Dimdemographicid
 					--	inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
 					--	where ft.FactTypeCode = @dimFactTypeCode and demo.SexEdFactsCode <> 'MISSING'
@@ -1072,7 +1072,7 @@ BEGIN
 					--	inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
 					--	inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
 					--	inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
-					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaStatusId = i.DimIdeaStatusId
+					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaPartBStatusId = i.DimIdeaPartBStatusId
 					--	inner join rds.DimLeas l on l.DimLeaID = f.DimLeaId
 					--	where ft.FactTypeCode = @dimFactTypeCode 
 					--	and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear
@@ -1189,7 +1189,7 @@ BEGIN
 					--	inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
 					--	inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
 					--	inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
-					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaStatusId = i.DimIdeaStatusId
+					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaPartBStatusId = i.DimIdeaPartBStatusId
 					--	inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
 					--	where ft.FactTypeCode = @dimFactTypeCode and i.DisabilityEdFactsCode <> 'MISSING'
 					--	-- CIID-1963
@@ -1273,7 +1273,7 @@ BEGIN
 					--	inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
 					--	inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
 					--	inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
-					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaStatusId = i.DimIdeaStatusId
+					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaPartBStatusId = i.DimIdeaPartBStatusId
 					--	inner join rds.DimRaces r on f.DimRaceId = r.DimRaceId and ft.DimFactTypeId = r.DimFactTypeId
 					--	inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
 					--	where ft.FactTypeCode = @dimFactTypeCode
@@ -1359,7 +1359,7 @@ BEGIN
 					--	inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
 					--	inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
 					--	inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
-					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaStatusId = i.DimIdeaStatusId
+					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaPartBStatusId = i.DimIdeaPartBStatusId
 					--	inner join rds.DimCteStatuses prog on prog.DimCteStatusId = f.DimCteStatusId
 					--	inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
 					--	where ft.FactTypeCode = @dimFactTypeCode and prog.CteProgramEdFactsCode <> 'MISSING'
@@ -1445,7 +1445,7 @@ BEGIN
 					--	inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
 					--	inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
 					--	inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
-					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaStatusId = i.DimIdeaStatusId
+					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaPartBStatusId = i.DimIdeaPartBStatusId
 					--	inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
 					--	where ft.FactTypeCode = @dimFactTypeCode and i.BasisOfExitEdFactsCode <> 'MISSING'
 					--	-- CIID-1963

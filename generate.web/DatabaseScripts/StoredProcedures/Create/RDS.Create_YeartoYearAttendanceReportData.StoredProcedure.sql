@@ -438,7 +438,7 @@ BEGIN
 						end
 						else if @dimensionTable = 'DimIdeaPartBStatuses'
 						begin
-							set @dimensionPrimaryKey = 'DimIdeaStatusId'
+							set @dimensionPrimaryKey = 'DimIdeaPartBStatusId'
 						end
 						else if @dimensionTable = 'DimRaces'
 						begin

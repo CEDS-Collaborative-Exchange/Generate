@@ -109,7 +109,7 @@ BEGIN
 			, [EligibilityEvaluationDateReevaluationId]				INT NULL
 			, [FosterCareStatusId]									INT NULL
 			, [HomelessnessStatusId]								INT NULL
-			, [IdeaStatusId]										INT NULL
+			, [IdeaPartBStatusId]									INT NULL
 			, [ImmigrantStatusId]									INT NULL
 			, [IndividualizedProgramStatusId]						INT NULL
 			, [IndividualizedProgramServicePlanDateId]				INT NULL
@@ -429,7 +429,7 @@ BEGIN
 		AND ISNULL(sd.DisabilityDeterminationSourceType, 'MISSING')				= ISNULL(rdds.DisabilityDeterminationSourceTypeMap, rdds.DisabilityDeterminationSourceTypeCode)
 
 	UPDATE #Facts
-	SET  IdeaStatusId	= rdis.DimIdeaPartBStatusId
+	SET  IdeaPartBStatusId	= rdis.DimIdeaPartBStatusId
 	FROM #Facts f
 	JOIN Staging.K12Enrollment ske
 		ON f.StagingId	= ske.Id
@@ -572,59 +572,59 @@ BEGIN
 
 	--ALTER INDEX ALL ON RDS.FactSpecialEducation DISABLE;
 
-	INSERT INTO [RDS].[FactSpecialEducation]	
-				(
-					SchoolYearId
-					, DataCollectionId
-					, CountDateId
-					, SeaId
-					, IeuId
-					, LeaAccountabilityId
-					, LeaAttendanceId
-					, LeaFundingId
-					, LeaGraduationId
-					, LeaIndividualizedEducationProgramId
-					, K12SchoolId
-					, ResponsibleSchoolTypeId
-					, K12StudentId
-					, EnrollmentEntryDateId
-					, EnrollmentExitDateId
-					, ConsentToEvaluationDateId
-					, ChildOutcomeSummaryBaselineId
-					, ChildOutcomeSummaryAtExitId
-					, ChildOutcomeSummaryDateBaselineId
-					, ChildOutcomeSummaryDateAtExitId
-					, DisabilityStatusId
-					, CteStatusId
-					, EconomicallyDisadvantagedStatusId
-					, EnglishLearnerStatusId
-					, EntryGradeLevelId
-					, EligibilityEvaluationDateInitialId
-					, EligibilityEvaluationDateReevaluationId
-					, FosterCareStatusId
-					, HomelessnessStatusId
-					, IdeaStatusId
-					, ImmigrantStatusId
-					, IndividualizedProgramStatusId
-					, IndividualizedProgramServicePlanDateId
-					, IndividualizedProgramServicePlanReevaluationDateId
-					, IndividualizedProgramServicePlanExitDateId
-					, IndividualizedProgramDateId
-					, K12EnrollmentStatusId
-					, K12DemographicId
-					, MigrantStatusId
-					, MilitaryStatusId
-					, NOrDStatusId
-					, ProgramParticipationStartDateId
-					, PrimaryDisabilityTypeId
-					, SecondaryDisabilityTypeId
-					, SpecialEducationServicesExitDateId
-					, TitleIIIStatusId
-					, FullTimeEquivalency
-					, SpecialEducationFTE
-					, StudentCount
-				)
-SELECT		  ISNULL([SchoolYearId]											, -1)
+	INSERT INTO [RDS].[FactSpecialEducation] (
+			SchoolYearId
+			, DataCollectionId
+			, CountDateId
+			, SeaId
+			, IeuId
+			, LeaAccountabilityId
+			, LeaAttendanceId
+			, LeaFundingId
+			, LeaGraduationId
+			, LeaIndividualizedEducationProgramId
+			, K12SchoolId
+			, ResponsibleSchoolTypeId
+			, K12StudentId
+			, EnrollmentEntryDateId
+			, EnrollmentExitDateId
+			, ConsentToEvaluationDateId
+			, ChildOutcomeSummaryBaselineId
+			, ChildOutcomeSummaryAtExitId
+			, ChildOutcomeSummaryDateBaselineId
+			, ChildOutcomeSummaryDateAtExitId
+			, DisabilityStatusId
+			, CteStatusId
+			, EconomicallyDisadvantagedStatusId
+			, EnglishLearnerStatusId
+			, EntryGradeLevelId
+			, EligibilityEvaluationDateInitialId
+			, EligibilityEvaluationDateReevaluationId
+			, FosterCareStatusId
+			, HomelessnessStatusId
+			, IdeaPartBStatusId
+			, ImmigrantStatusId
+			, IndividualizedProgramStatusId
+			, IndividualizedProgramServicePlanDateId
+			, IndividualizedProgramServicePlanReevaluationDateId
+			, IndividualizedProgramServicePlanExitDateId
+			, IndividualizedProgramDateId
+			, K12EnrollmentStatusId
+			, K12DemographicId
+			, MigrantStatusId
+			, MilitaryStatusId
+			, NOrDStatusId
+			, ProgramParticipationStartDateId
+			, PrimaryDisabilityTypeId
+			, SecondaryDisabilityTypeId
+			, SpecialEducationServicesExitDateId
+			, TitleIIIStatusId
+			, FullTimeEquivalency
+			, SpecialEducationFTE
+			, StudentCount
+		)
+	SELECT		  
+			ISNULL([SchoolYearId]											, -1)
 			, ISNULL([DataCollectionId]										, -1)
 			, ISNULL([CountDateId]											, -1)
 			, ISNULL([SeaId]												, -1)
@@ -653,7 +653,7 @@ SELECT		  ISNULL([SchoolYearId]											, -1)
 			, ISNULL([EligibilityEvaluationDateReevaluationId]				, -1)
 			, ISNULL([FosterCareStatusId]									, -1)
 			, ISNULL([HomelessnessStatusId]									, -1)
-			, ISNULL([IdeaStatusId]											, -1)
+			, ISNULL([IdeaPartBStatusId]									, -1)
 			, ISNULL([ImmigrantStatusId]									, -1)
 			, ISNULL([IndividualizedProgramStatusId]						, -1)
 			, ISNULL([IndividualizedProgramServicePlanDateId]				, -1)

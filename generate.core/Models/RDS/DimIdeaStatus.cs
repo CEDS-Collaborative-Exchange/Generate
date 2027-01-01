@@ -3,9 +3,9 @@ using System.Collections.Generic;
 
 namespace generate.core.Models.RDS
 {
-    public partial class DimIdeaStatus
+    public partial class DimIdeaPartBStatus
     {
-        public int DimIdeaStatusId { get; set; }
+        public int DimIdeaPartBStatusId { get; set; }
 
         public int? PrimaryDisabilityTypeId { get; set; }
         public string PrimaryDisabilityTypeCode { get; set; }

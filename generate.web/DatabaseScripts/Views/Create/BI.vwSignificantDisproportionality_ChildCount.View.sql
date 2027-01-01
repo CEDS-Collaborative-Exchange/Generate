@@ -10,7 +10,7 @@ SELECT		Fact.K12StudentId
 			, Fact.PrimaryDisabilityTypeId 
 			, Fact.SchoolYearId
 			, Fact.RaceId
-			, Fact.IdeaStatusId
+			, Fact.IdeaPartBStatusId
 			, Fact.GradeLevelId
 			, Fact.AgeId			
 			, LEAs.LeaIdentifierSea
@@ -31,7 +31,7 @@ SELECT		Fact.K12StudentId
 	LEFT JOIN	RDS.DimPeople						Students			ON Fact.K12StudentId			= Students.DimPersonId			AND Students.IsActiveK12Student = 1
 	LEFT JOIN	RDS.DimLeas							LEAs				ON Fact.LeaId					= LEAs.DimLeaId
 	LEFT JOIN	RDS.DimK12Schools					Schools				ON Fact.K12SchoolId				= Schools.DimK12SchoolId
-	LEFT JOIN	RDS.DimIdeaStatuses					IDEAStatus			ON Fact.IdeaStatusId			= IDEAStatus.DimIdeaStatusId
+	LEFT JOIN	RDS.DimIdeaPartBStatuses			IDEAStatus			ON Fact.IdeaPartBStatusId		= IDEAStatus.DimIdeaPartBStatusId
     LEFT JOIN   RDS.DimIdeaDisabilityTypes         	IDEADisability  	ON Fact.PrimaryDisabilityTypeId = IDEADisability.DimIdeaDisabilityTypeId
 	LEFT JOIN	RDS.DimK12Demographics				Demo				ON Fact.K12DemographicId		= Demo.DimK12DemographicId
 	LEFT JOIN	RDS.DimEnglishLearnerStatuses		EL					ON Fact.EnglishLearnerStatusId	= EL.DimEnglishLearnerStatusId
@@ -53,7 +53,7 @@ FactType_ChildCount_002 AS (SELECT
 		, RaceId	
 		, LeaIdentifierSea
 		, LeaIdentifierNces
-		, IdeaStatusId
+		, IdeaPartBStatusId
 		, GradeLevelId
 		, AgeId
 		, 1 AS ChildCountStudentCount

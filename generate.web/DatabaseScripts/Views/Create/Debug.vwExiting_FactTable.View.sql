@@ -48,7 +48,7 @@ CREATE VIEW [Debug].[vwExiting_FactTable] AS
 	LEFT JOIN	RDS.DimSeas							SEAs				ON Fact.SeaId					= SEAs.DimSeaId
 	LEFT JOIN	RDS.DimLeas							LEAs				ON Fact.LeaId					= LEAs.DimLeaId
 	LEFT JOIN	RDS.DimK12Schools					Schools				ON Fact.K12SchoolId				= Schools.DimK12SchoolId
-	LEFT JOIN	RDS.DimIdeaPartBStatuses			IDEAStatus			ON Fact.IdeaStatusId			= IDEAStatus.DimIdeaPartBStatusId
+	LEFT JOIN	RDS.DimIdeaPartBStatuses			IDEAStatus			ON Fact.IdeaPartBStatusId		= IDEAStatus.DimIdeaPartBStatusId
     LEFT JOIN   RDS.DimIdeaDisabilityTypes         	IDEADisability  	ON Fact.PrimaryDisabilityTypeId	= IDEADisability.DimIdeaDisabilityTypeId
 	LEFT JOIN	RDS.DimK12Demographics				Demo				ON Fact.K12DemographicId		= Demo.DimK12DemographicId
 	LEFT JOIN	RDS.DimEnglishLearnerStatuses		ELStatus			ON Fact.EnglishLearnerStatusId	= ELStatus.DimEnglishLearnerStatusId

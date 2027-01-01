@@ -15,7 +15,7 @@
 	  , f.AssessmentPerformanceLevelId
       , f.K12DemographicId
       , f.GradeLevelWhenAssessedId
-      , f.IdeaStatusId
+      , f.IdeaPartBStatusId
       , f.EconomicallyDisadvantagedStatusId
       , f.EnglishLearnerStatusId
       , f.FosterCareStatusId

@@ -4546,7 +4546,7 @@ namespace generate.infrastructure.Contexts
         public DbSet<DimK12Demographic> DimDemographics { get; set; }
         public DbSet<DimDiscipline> DimDisciplines { get; set; }
         public DbSet<DimFactType> DimFactTypes { get; set; }
-        public DbSet<DimIdeaStatus> DimIdeaStatuses { get; set; }
+        public DbSet<DimIdeaPartBStatus> DimIdeaPartBStatuses { get; set; }
         public DbSet<DimK12Staff> DimK12Staff { get; set; }
         public DbSet<DimK12StaffStatus> DimK12StaffStatuses { get; set; }
         public DbSet<DimRace> DimRaces { get; set; }
@@ -4720,7 +4720,7 @@ namespace generate.infrastructure.Contexts
             scriptFiles.Add("RDS.DimDemographics.Seed.sql");
             scriptFiles.Add("RDS.DimDisciplines.Seed.sql");
             scriptFiles.Add("RDS.DimFactTypes.Seed.sql");
-            scriptFiles.Add("RDS.DimIdeaStatuses.Seed.sql");
+            scriptFiles.Add("RDS.DimIdeaPartBStatuses.Seed.sql");
             scriptFiles.Add("RDS.DimPersonnelStatuses.Seed.sql");
             scriptFiles.Add("RDS.DimRaces.Seed.sql");
             scriptFiles.Add("RDS.DimSchools.Seed.sql");
