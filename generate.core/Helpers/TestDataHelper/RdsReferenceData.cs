@@ -27,7 +27,7 @@ namespace generate.core.Helpers.TestDataHelper
         public List<DimMigrant> DimMigrants { get; private set; }
         public List<DimAttendance> DimAttendances { get; private set; }
         public List<DimCohortStatus> DimCohortStatuses { get; private set; }
-        public List<DimIdeaStatus> DimIdeaStatuses { get; private set; }
+        public List<DimIdeaPartBStatus> DimIdeaPartBStatuses { get; private set; }
         public List<DimNorDProgramStatus> DimNorDProgramStatuses { get; private set; }
         public List<DimK12StudentStatus> DimStudentStatuses { get; private set; }
         public List<DimTitleIStatus> DimTitleIStatuses { get; private set; }
@@ -76,7 +76,7 @@ namespace generate.core.Helpers.TestDataHelper
             this.DimMigrants = DimMigrantHelper.GetData();
             this.DimAttendances = DimAttendanceHelper.GetData();
             this.DimCohortStatuses = DimCohortStatusHelper.GetData();
-            this.DimIdeaStatuses = DimIdeaStatusHelper.GetData();
+            this.DimIdeaPartBStatuses = DimIdeaPartBStatusHelper.GetData();
             this.DimNorDProgramStatuses = DimNorDProgramStatusHelper.GetData();
             this.DimTitleIStatuses = DimTitle1StatusHelper.GetData();
             this.DimTitleIIIStatuses = DimTitleIIIStatusHelper.GetData();
