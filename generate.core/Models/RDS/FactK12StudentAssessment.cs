@@ -25,7 +25,7 @@ namespace generate.core.Models.RDS
         public int K12SchoolId { get; set; }
         public int LeaId { get; set; }
         public int K12DemographicId { get; set; }
-        public int IdeaStatusId { get; set; }
+        public int IdeaPartBStatusId { get; set; }
         public int ProgramStatusId { get; set; }
         public int TitleIIIStatusId { get; set; }
         public int AssessmentStatusId { get; set; }
@@ -47,7 +47,7 @@ namespace generate.core.Models.RDS
         public DimK12School DimSchool { get; set; }
         public DimLea DimLea { get; set; }
         public DimK12Demographic DimDemographic { get; set; }
-        public DimIdeaStatus DimIdeaStatus { get; set; }
+        public DimIdeaPartBStatus DimIdeaPartBStatus { get; set; }
         public DimProgramStatus DimProgramStatus { get; set; }
         public DimTitleIIIStatus DimTitleIIIStatus { get; set; }
         public DimTitleIStatus DimTitle1Status { get; set; }
