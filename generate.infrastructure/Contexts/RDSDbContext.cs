@@ -534,15 +534,15 @@ namespace generate.infrastructure.Contexts
 
             });
 
-            // DimIdeaStatus
-            modelBuilder.Entity<DimIdeaStatus>(entity =>
+            // DimIdeaPartBStatus
+            modelBuilder.Entity<DimIdeaPartBStatus>(entity =>
             {
 
-                entity.HasKey(d => d.DimIdeaStatusId);
+                entity.HasKey(d => d.DimIdeaPartBStatusId);
 
 
                 entity
-                   .Property(x => x.DimIdeaStatusId)
+                   .Property(x => x.DimIdeaPartBStatusId)
                    .IsRequired();
 
 
@@ -2089,10 +2089,10 @@ namespace generate.infrastructure.Contexts
                    .OnDelete(DeleteBehavior.Restrict);
 
                 entity
-                   .Property(x => x.IdeaStatusId)
+                   .Property(x => x.IdeaPartBStatusId)
                    .IsRequired();
                 entity
-                   .HasOne(x => x.DimIdeaStatus)
+                   .HasOne(x => x.DimIdeaPartBStatus)
                    .WithMany(c => c.FactStudentCounts)
                    .OnDelete(DeleteBehavior.Restrict);
 
@@ -2250,11 +2250,11 @@ namespace generate.infrastructure.Contexts
 				   .HasConstraintName("FK_FactOrganizationStatusCounts_DimRaces");
 
 				entity
-				   .HasOne(x => x.DimIdeaStatus)
+				   .HasOne(x => x.DimIdeaPartBStatus)
 				   .WithMany(c => c.FactOrganizationStatusCount)
-				   .HasForeignKey(p => p.IdeaStatusId)
+				   .HasForeignKey(p => p.IdeaPartBStatusId)
 				   .OnDelete(DeleteBehavior.Restrict)
-				   .HasConstraintName("FK_FactOrganizationStatusCounts_DimIdeaStatuses");
+				   .HasConstraintName("FK_FactOrganizationStatusCounts_DimIdeaPartBStatuses");
 
 				entity
 				   .HasOne(x => x.DimDemographic)
@@ -2382,10 +2382,10 @@ namespace generate.infrastructure.Contexts
                    .OnDelete(DeleteBehavior.Restrict);
 
                 entity
-                   .Property(x => x.IdeaStatusId)
+                   .Property(x => x.IdeaPartBStatusId)
                    .IsRequired();
                 entity
-                   .HasOne(x => x.DimIdeaStatus)
+                   .HasOne(x => x.DimIdeaPartBStatus)
                    .WithMany(c => c.FactStudentDisciplines)
                    .OnDelete(DeleteBehavior.Restrict);
 
@@ -2504,10 +2504,10 @@ namespace generate.infrastructure.Contexts
                    .OnDelete(DeleteBehavior.Restrict);
 
                 entity
-                   .Property(x => x.IdeaStatusId)
+                   .Property(x => x.IdeaPartBStatusId)
                    .IsRequired();
                 entity
-                   .HasOne(x => x.DimIdeaStatus)
+                   .HasOne(x => x.DimIdeaPartBStatus)
                    .WithMany(c => c.FactStudentAssessments)
                    .OnDelete(DeleteBehavior.Restrict);
 
@@ -4634,7 +4634,7 @@ namespace generate.infrastructure.Contexts
             scriptFiles.Add("RDS.Migrate_DimDates_Personnel.Drop.sql");
             scriptFiles.Add("RDS.Migrate_DimAges.Drop.sql");
             scriptFiles.Add("RDS.Migrate_DimDemographics.Drop.sql");
-            scriptFiles.Add("RDS.Migrate_DimIdeaStatuses.Drop.sql");
+            scriptFiles.Add("RDS.Migrate_DimIdeaPartBStatuses.Drop.sql");
             scriptFiles.Add("RDS.Migrate_DimPersonnelStatuses.Drop.sql");
             scriptFiles.Add("RDS.Migrate_DimAssessments.Drop.sql");
             scriptFiles.Add("RDS.Migrate_DimDisciplines.Drop.sql");
@@ -4670,7 +4670,7 @@ namespace generate.infrastructure.Contexts
             scriptFiles.Add("RDS.Migrate_DimDates_Personnel.Create.sql");
             scriptFiles.Add("RDS.Migrate_DimAges.Create.sql");
             scriptFiles.Add("RDS.Migrate_DimDemographics.Create.sql");
-            scriptFiles.Add("RDS.Migrate_DimIdeaStatuses.Create.sql");
+            scriptFiles.Add("RDS.Migrate_DimIdeaPartBStatuses.Create.sql");
             scriptFiles.Add("RDS.Migrate_DimPersonnelStatuses.Create.sql");
             scriptFiles.Add("RDS.Migrate_DimAssessments.Create.sql");
             scriptFiles.Add("RDS.Migrate_DimDisciplines.Create.sql");

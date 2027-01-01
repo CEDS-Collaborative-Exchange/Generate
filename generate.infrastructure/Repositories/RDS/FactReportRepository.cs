@@ -214,7 +214,7 @@ namespace generate.infrastructure.Repositories.RDS
                 if (excludeFilters == null || !excludeFilters.Contains("disability"))
                 {
                     // Report children with disabilities (IDEA) as defined in the EDFacts Workbook
-                    facts = facts.Where(x => x.DimIdeaStatus.PrimaryDisabilityTypeId != -1);
+                    facts = facts.Where(x => x.DimIdeaPartBStatus.PrimaryDisabilityTypeId != -1);
                 }
 
                 if (excludeFilters == null || !excludeFilters.Contains("age"))
@@ -226,7 +226,7 @@ namespace generate.infrastructure.Repositories.RDS
                 if (excludeFilters == null || !excludeFilters.Contains("ppps"))
                 {
                     // Exclude parentally-placed private school students from this file.
-                    facts = facts.Where(x => x.DimIdeaStatus.IdeaEducationalEnvironmentEdFactsCode != "PPPS");
+                    facts = facts.Where(x => x.DimIdeaPartBStatus.IdeaEducationalEnvironmentEdFactsCode != "PPPS");
                 }
 
                 //if (excludeFilters == null || !excludeFilters.Contains("lea_operationalstatus"))
@@ -268,7 +268,7 @@ namespace generate.infrastructure.Repositories.RDS
                     // Toggle by CHDCTDISCAT toggle response value (if exists)
                     if (toggleDisabilityCodes.Any())
                     {
-                        facts = facts.Where(x => toggleDisabilityCodes.Contains(x.DimIdeaStatus.PrimaryDisabilityTypeEdFactsCode));
+                        facts = facts.Where(x => toggleDisabilityCodes.Contains(x.DimIdeaPartBStatus.PrimaryDisabilityTypeEdFactsCode));
                     }
                 }
             }
@@ -351,7 +351,7 @@ namespace generate.infrastructure.Repositories.RDS
                     OrganizationName = GetDisciplineOrgName(x, reportLevel),
                     ParentOrganizationStateId = GetDisciplineParentStateId(x, reportLevel),
                     AGE = categoryFlags.IncludeAge ? x.DimAge.AgeEdFactsCode : null,
-                    DISABILITY = categoryFlags.IncludeDisability ? x.DimIdeaStatus.PrimaryDisabilityTypeEdFactsCode : null,
+                    DISABILITY = categoryFlags.IncludeDisability ? x.DimIdeaPartBStatus.PrimaryDisabilityTypeEdFactsCode : null,
                     LEPSTATUS = categoryFlags.IncludeLepStatus ? x.DimDemographic.EnglishLearnerStatusEdFactsCode : null,
                     REMOVALTYPE = categoryFlags.IncludeRemovalType ? x.DimDiscipline.IdeaInterimRemovalEdFactsCode : null,
                     RACE = categoryFlags.IncludeRace ? x.DimRace.RaceCode : null,
@@ -592,7 +592,7 @@ namespace generate.infrastructure.Repositories.RDS
                     ParentOrganizationStateId = GetAssessmentParentStateId(x.t1, reportLevel),
                     ASSESSMENTSUBJECT = categoryFlags.IncludeSubject ? x.t1.DimAssessment.AssessmentSubjectEdFactsCode : null,
                     GRADELEVEL = categoryFlags.IncludeGradeLevel ? x.t1.DimGradeLevel.GradeLevelEdFactsCode : null,
-                    IDEAINDICATOR = categoryFlags.IncludeIdea ? x.t1.DimIdeaStatus.IdeaIndicatorEdFactsCode : null,
+                    IDEAINDICATOR = categoryFlags.IncludeIdea ? x.t1.DimIdeaPartBStatus.IdeaIndicatorEdFactsCode : null,
                     ECODISSTATUS = categoryFlags.IncludeEcoDis ? x.t1.DimDemographic.EconomicDisadvantageStatusEdFactsCode : null,
                     LEPSTATUS = categoryFlags.IncludeLepStatus ? x.t1.DimDemographic.EnglishLearnerStatusEdFactsCode : null,
                     MIGRANTSTATUS = categoryFlags.IncludeMigrant ? x.t1.DimDemographic.MigrantStatusEdFactsCode : null,

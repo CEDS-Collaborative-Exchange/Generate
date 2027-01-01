@@ -238,7 +238,7 @@ namespace generate.infrastructure.Repositories.RDS
                     K12DemographicId = -1,
                     FactTypeId = -1,
                     GradeLevelId = -1,
-                    IdeaStatusId = -1,
+                    IdeaPartBStatusId = -1,
                     LeaId = -1,
                     LanguageId = -1,
                     MigrantId = -1,
