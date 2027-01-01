@@ -267,9 +267,9 @@ BEGIN
 					s.StateAbbreviationCode,
 					s.StateAbbreviationDescription,
 					s.LeaIdentifierNces,
-					s.LeaIdentifierState,
-					s.LeaName,
-					s.SeaIdentifierState
+					s.LeaIdentifierSea,
+					s.LeaOrganizationName,
+					s.SeaOrganizationIdentifierSea
 					from rds.FactK12StudentCounts f
 					inner join rds.DimSchoolYears d on f.SchoolYearId = d.DimSchoolYearId
 					inner join rds.DimFactTypes ft on f.FactTypeId = ft.DimFactTypeId
@@ -306,16 +306,17 @@ BEGIN
 					StudentCount
 					)
 					select 
-					f.K12StudentId,
-					s.LeaIdentifierState,
-					s.LeaName,
-					i.PrimaryDisabilityTypeEdFactsCode,
+					f.K12Student_CurrentId,
+					s.LeaIdentifierSea,
+					s.LeaOrganizationName,
+					dt.IdeaDisabilityTypeEdFactsCode,
 					f.StudentCount
 					from rds.FactK12StudentCounts f
 					inner join rds.DimSchoolYears d on f.SchoolYearId = d.DimSchoolYearId
 					inner join rds.DimFactTypes ft on f.FactTypeId = ft.DimFactTypeId
 					inner join rds.DimK12Schools s on f.K12SchoolId = s.DimK12SchoolId
-					inner join rds.DimIdeaStatuses i on f.IdeaStatusId = i.DimIdeaStatusId
+					inner join rds.DimIdeaPartBStatuses i on f.IdeaPartBStatusId = i.DimIdeaPartBStatusId
+					inner join rds.DimIdeaDisabilityTypes dt on f.PrimaryDisabilityTypeId = dt.DimIdeaDisabilityTypeId
 					inner join rds.DimAges a on f.AgeId = a.DimAgeId
 					inner join rds.DimLeas l on l.DimLeaID = f.LeaId
 					where ft.FactTypeCode = @dimFactTypeCode
@@ -353,15 +354,16 @@ BEGIN
 					)
 					select 
 					f.K12StudentId,
-					s.LeaIdentifierState,
-					s.LeaName,
-					i.PrimaryDisabilityTypeEdFactsCode,
-					sum(f.DisciplineDuration) as DisciplineDuration
+					s.LeaIdentifierSea,
+					s.LeaOrganizationName,
+					dt.IdeaDisabilityTypeEdFactsCode,
+					sum(f.DurationOfDisciplinaryAction) as DisciplineDuration
 					from rds.FactK12StudentDisciplines f
 					inner join rds.DimSchoolYears d on f.SchoolYearId = d.DimSchoolYearId
 					inner join rds.DimFactTypes ft on f.FactTypeId = ft.DimFactTypeId
 					inner join rds.DimK12Schools s on f.K12SchoolId = s.DimK12SchoolId
-					inner join rds.DimIdeaStatuses i on f.IdeaStatusId = i.DimIdeaStatusId
+					inner join rds.DimIdeaPartBStatuses i on f.IdeaPartBStatusId = i.DimIdeaPartBStatusId
+					inner join rds.DimIdeaDisabilityTypes dt on f.PrimaryDisabilityTypeId = dt.DimIdeaDisabilityTypeId
 					inner join rds.DimAges a on f.AgeId = a.DimAgeId
 					where ft.FactTypeCode = @dimFactTypeCode
 					and d.SchoolYear = @reportYear
@@ -370,9 +372,9 @@ BEGIN
 					--CIID-1963
 					and ISNULL(s.ReportedFederally, 1) = 1
 					group by f.K12StudentId,
-					s.LeaIdentifierState,
-					s.LeaName,
-					i.PrimaryDisabilityTypeEdFactsCode
+					s.LeaIdentifierSea,
+					s.LeaOrganizationName,
+					dt.IdeaDisabilityTypeEdFactsCode
 
 					update @studentDisciplines set StudentCount = case when DisciplineDuration > 0 then 1 else 0 end
 
@@ -617,16 +619,17 @@ BEGIN
 					)
 					select 
 						f.K12StudentId,
-						s.LeaIdentifierState,
-						s.LeaName,
-						i.PrimaryDisabilityTypeEdFactsCode,
+						s.LeaIdentifierSea,
+						s.LeaOrganizationName,
+						dt.IdeaDisabilityTypeEdFactsCode,
 						r.RaceCode,
 						f.StudentCount
 					from rds.FactK12StudentCounts f
 					inner join rds.DimSchoolYears d on f.SchoolYearId = d.DimSchoolYearId
 					inner join rds.DimFactTypes ft on f.FactTypeId = ft.DimFactTypeId
 					inner join rds.DimK12Schools s on f.K12SchoolId = s.DimK12SchoolId
-					inner join rds.DimIdeaStatuses i on f.IdeaStatusId = i.DimIdeaStatusId
+					inner join rds.DimIdeaPartBStatuses i on f.IdeaPartBStatusId = i.DimIdeaPartBStatusId
+					inner join rds.DimIdeaDisabilityTypes dt on f.PrimaryDisabilityTypeId = dt.DimIdeaDisabilityTypeId
 					inner join rds.DimRaces r on f.RaceId = r.DimRaceId
 					inner join rds.DimAges a on f.AgeId = a.DimAgeId
 					inner join rds.DimLeas l on l.DimLeaID = f.LeaId
@@ -668,30 +671,31 @@ BEGIN
 						StudentCount
 					)
 					select 
-						f.DimStudentId,
-						s.LeaStateIdentifier,
-						s.LeaName,
-						i.DisabilityEdFactsCode,
+						f.K12Student_CurrentId,
+						s.LeaIdentifierSea,
+						s.LeaOrganizationName,
+						dt.IdeaDisabilityTypeEdFactsCode,
 						r.RaceCode,
-						sum(f.DisciplineDuration),
-						count(f.DimStudentId)
-					from rds.FactStudentDisciplines f
+						sum(f.DurationOfDisciplinaryAction),
+						count(f.K12Student_CurrentId)
+					from rds.FactK12StudentDisciplines f
 					inner join rds.DimSchoolYears d on f.SchoolYearId = d.DimSchoolYearId
 					inner join rds.DimFactTypes ft on f.FactTypeId = ft.DimFactTypeId
 					inner join rds.DimK12Schools s on f.K12SchoolId = s.DimK12SchoolId
-					inner join rds.DimIdeaStatuses i on f.IdeaStatusId = i.DimIdeaStatusId
+					inner join rds.DimIdeaPartBStatuses i on f.IdeaPartBStatusId = i.DimIdeaPartBStatusId
+					inner join rds.DimIdeaDisabilityTypes dt on f.PrimaryDisabilityTypeId = dt.DimIdeaDisabilityTypeId
 					inner join rds.DimRaces r on f.RaceId = r.DimRaceId
 					inner join rds.DimAges a on f.AgeId = a.DimAgeId
 					where ft.FactTypeCode = @dimFactTypeCode
-					and d.SubmissionYear = @reportYear
+					and d.SchoolYear = @reportYear
 					and a.AgeValue >= 3 and a.AgeValue <= 21
 					and f.K12SchoolId <> -1
 					and ISNULL(s.ReportedFederally, 1) = 1
 					group by f.K12StudentId,
-					s.LeaIdentifierState,
-					s.LeaName,
+					s.LeaIdentifierSea,
+					s.LeaOrganizationName,
 					r.RaceCode,
-					i.PrimaryDisabilityEdFactsCode
+					dt.IdeaDisabilityTypeEdFactsCode
 					
 	
 
@@ -927,609 +931,609 @@ BEGIN
 					delete from @cohortStudentCounts
 
 
-					if @categorySetCode = 'gender'
-					begin
+					--if @categorySetCode = 'gender'
+					--begin
 
-						insert into @cohortStudentCounts
-						(
-						StateANSICode,
-						StateCode,
-						StateName,
-						OrganizationNcesId,
-						OrganizationStateId,
-						OrganizationName,
-						ParentOrganizationStateId,
-						CategoryCode,
-						CohortYear,
-						CohortTotal,
-						FourYrCohortCount,
-						FiveYrCohortCount,
-						SixYrCohortCount
-						)
-						SELECT DISTINCT 			
-						StateANSICode,
-						StateCode,
-						StateName,
-						OrganizationNcesIdentifier,
-						OrganizationStateIdentifier,
-						OrganizationName,
-						SeaStateIdentifier,
-						SexDescription,
-						CohortYear,
-						SUM([4]) + SUM([5]) + SUM([6]),
-						SUM([4]), 
-						SUM([5]), 
-						SUM([6])
-						FROM (select 
-						f.DimStudentId,
-						s.StateANSICode,
-						s.StateCode,
-						s.StateName,
-						s.SeaName,
-						s.SeaStateIdentifier,
-						case when @reportLevel = 'lea' then s.LeaNcesIdentifier
-							 when @reportLevel = 'sch' then SchoolNcesIdentifier
-							 else s.SeaStateIdentifier end as OrganizationNcesIdentifier,
-						case when @reportLevel = 'lea' then s.LeaStateIdentifier
-							 when @reportLevel = 'sch' then SchoolStateIdentifier
-							 else s.SeaStateIdentifier end as OrganizationStateIdentifier,
-						case when @reportLevel = 'lea' then s.LeaName
-							 when @reportLevel = 'sch' then SchoolName
-							 else s.SeaName end as OrganizationName,
-						demo.SexDescription,
-						Convert(int,SUBSTRING(Cohort,6,4)) as CohortYear,
-						(Convert(int,SUBSTRING(Cohort,6,4)) - Convert(int,SUBSTRING(Cohort,1,4))) as CohortLength,
-						f.StudentCount
-						from rds.FactStudentCounts f
-						inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
-						inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
-						inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
-						inner join rds.DimIdeaStatuses i on f.DimIdeaStatusId = i.DimIdeaStatusId
-						inner join rds.DimDemographics demo on demo.Dimdemographicid = f.Dimdemographicid
-						inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
-						where ft.FactTypeCode = @dimFactTypeCode and demo.SexEdFactsCode <> 'MISSING'
-						-- CIID-1963
+					--	insert into @cohortStudentCounts
+					--	(
+					--	StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	OrganizationNcesId,
+					--	OrganizationStateId,
+					--	OrganizationName,
+					--	ParentOrganizationStateId,
+					--	CategoryCode,
+					--	CohortYear,
+					--	CohortTotal,
+					--	FourYrCohortCount,
+					--	FiveYrCohortCount,
+					--	SixYrCohortCount
+					--	)
+					--	SELECT DISTINCT 			
+					--	StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	OrganizationNcesIdentifier,
+					--	OrganizationStateIdentifier,
+					--	OrganizationName,
+					--	SeaStateIdentifier,
+					--	SexDescription,
+					--	CohortYear,
+					--	SUM([4]) + SUM([5]) + SUM([6]),
+					--	SUM([4]), 
+					--	SUM([5]), 
+					--	SUM([6])
+					--	FROM (select 
+					--	f.DimStudentId,
+					--	s.StateANSICode,
+					--	s.StateCode,
+					--	s.StateName,
+					--	s.SeaName,
+					--	s.SeaStateIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaNcesIdentifier
+					--		 when @reportLevel = 'sch' then SchoolNcesIdentifier
+					--		 else s.SeaStateIdentifier end as OrganizationNcesIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaStateIdentifier
+					--		 when @reportLevel = 'sch' then SchoolStateIdentifier
+					--		 else s.SeaStateIdentifier end as OrganizationStateIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaName
+					--		 when @reportLevel = 'sch' then SchoolName
+					--		 else s.SeaName end as OrganizationName,
+					--	demo.SexDescription,
+					--	Convert(int,SUBSTRING(Cohort,6,4)) as CohortYear,
+					--	(Convert(int,SUBSTRING(Cohort,6,4)) - Convert(int,SUBSTRING(Cohort,1,4))) as CohortLength,
+					--	f.StudentCount
+					--	from rds.FactStudentCounts f
+					--	inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
+					--	inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
+					--	inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
+					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaPartBStatusId = i.DimIdeaPartBStatusId
+					--	inner join rds.DimDemographics demo on demo.Dimdemographicid = f.Dimdemographicid
+					--	inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
+					--	where ft.FactTypeCode = @dimFactTypeCode and demo.SexEdFactsCode <> 'MISSING'
+					--	-- CIID-1963
 						
-						and CASE 
-								WHEN @reportLevel = 'lea' THEN 
-									CASE WHEN ISNULL(l.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END 
-								WHEN @reportLevel = 'sch' THEN 
-									CASE WHEN ISNULL(s.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END   
-								ELSE 1
-						END = 1
-						and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear) AS SourceTable
-						PIVOT
-						(	
-							COUNT(StudentCount)
-							FOR CohortLength IN ([4],[5],[6])
-						) AS PivotTable
-						group by StateANSICode,
-						StateCode,
-						StateName,
-						SeaName,
-						SeaStateIdentifier,
-						OrganizationNcesIdentifier,
-						OrganizationStateIdentifier,
-						OrganizationName,
-						CohortYear, SexDescription
+					--	and CASE 
+					--			WHEN @reportLevel = 'lea' THEN 
+					--				CASE WHEN ISNULL(l.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END 
+					--			WHEN @reportLevel = 'sch' THEN 
+					--				CASE WHEN ISNULL(s.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END   
+					--			ELSE 1
+					--	END = 1
+					--	and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear) AS SourceTable
+					--	PIVOT
+					--	(	
+					--		COUNT(StudentCount)
+					--		FOR CohortLength IN ([4],[5],[6])
+					--	) AS PivotTable
+					--	group by StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	SeaName,
+					--	SeaStateIdentifier,
+					--	OrganizationNcesIdentifier,
+					--	OrganizationStateIdentifier,
+					--	OrganizationName,
+					--	CohortYear, SexDescription
 				
-					end
-					else if @categorySetCode = 'disabilitystatus'
-					begin
+					--end
+					--else if @categorySetCode = 'disabilitystatus'
+					--begin
 
-					insert into @cohortStudentCounts
-						(
-						StateANSICode,
-						StateCode,
-						StateName,
-						OrganizationNcesId,
-						OrganizationStateId,
-						OrganizationName,
-						ParentOrganizationStateId,
-						CategoryCode,
-						CohortYear,
-						CohortTotal,
-						FourYrCohortCount,
-						FiveYrCohortCount,
-						SixYrCohortCount
-						)
-						SELECT DISTINCT 			
-						StateANSICode,
-						StateCode,
-						StateName,
-						OrganizationNcesIdentifier,
-						OrganizationStateIdentifier,
-						OrganizationName,
-						SeaStateIdentifier,
-						CategoryCode,
-						CohortYear,
-						SUM([4]) + SUM([5]) + SUM([6]),
-						SUM([4]), 
-						SUM([5]), 
-						SUM([6])
-						FROM (select f.DimStudentId,s.StateANSICode,s.StateCode,s.StateName,
-						s.SeaName,
-						s.SeaStateIdentifier,
-						case when @reportLevel = 'lea' then s.LeaNcesIdentifier
-							 when @reportLevel = 'sch' then SchoolNcesIdentifier
-							 else s.SeaStateIdentifier end as OrganizationNcesIdentifier,
-						case when @reportLevel = 'lea' then s.LeaStateIdentifier
-							 when @reportLevel = 'sch' then SchoolStateIdentifier
-							 else s.SeaStateIdentifier end as OrganizationStateIdentifier,
-						case when @reportLevel = 'lea' then s.LeaName
-							 when @reportLevel = 'sch' then SchoolName
-							 else s.SeaName end as OrganizationName,
-						CASE WHEN i.DisabilityEdFactsCode <> 'MISSING' THEN 'Students With Disabilities (Rate)'
-							 WHEN i.DisabilityEdFactsCode = 'MISSING' THEN 'Students Without Disabilities (Rate)' END as CategoryCode,
-						Convert(int,SUBSTRING(Cohort,6,4)) as CohortYear,
-						(Convert(int,SUBSTRING(Cohort,6,4)) - Convert(int,SUBSTRING(Cohort,1,4))) as CohortLength,
-						f.StudentCount
-						from rds.FactStudentCounts f
-						inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
-						inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
-						inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
-						inner join rds.DimIdeaStatuses i on f.DimIdeaStatusId = i.DimIdeaStatusId
-						inner join rds.DimLeas l on l.DimLeaID = f.DimLeaId
-						where ft.FactTypeCode = @dimFactTypeCode 
-						and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear
-						-- CIID-1963
-						and CASE 
-								WHEN @reportLevel = 'lea' THEN 
-									CASE WHEN ISNULL(l.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END 
-								WHEN @reportLevel = 'sch' THEN 
-									CASE WHEN ISNULL(s.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END   
-								ELSE 1
-						END = 1
-						UNION
-						select distinct f.DimStudentId,s.StateANSICode,s.StateCode,s.StateName,
-						s.SeaName,
-						s.SeaStateIdentifier,
-						case when @reportLevel = 'lea' then s.LeaNcesIdentifier
-							 when @reportLevel = 'sch' then SchoolNcesIdentifier
-							 else s.SeaStateIdentifier end as OrganizationNcesIdentifier,
-						case when @reportLevel = 'lea' then s.LeaStateIdentifier
-							 when @reportLevel = 'sch' then SchoolStateIdentifier
-							 else s.SeaStateIdentifier end as OrganizationStateIdentifier,
-						case when @reportLevel = 'lea' then s.LeaName
-							 when @reportLevel = 'sch' then SchoolName
-							 else s.SeaName end as OrganizationName,
-						'All Students (Rate)' as CategoryCode,
-						Convert(int,SUBSTRING(Cohort,6,4)) as CohortYear,
-						(Convert(int,SUBSTRING(Cohort,6,4)) - Convert(int,SUBSTRING(Cohort,1,4))) as CohortLength,
-						f.StudentCount
-						from rds.FactStudentCounts f
-						inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
-						inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
-						inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
-						inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
-						where ft.FactTypeCode = @dimFactTypeCode
-						-- CIID-1963
-						and CASE 
-								WHEN @reportLevel = 'lea' THEN 
-									CASE WHEN ISNULL(l.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END 
-								WHEN @reportLevel = 'sch' THEN 
-									CASE WHEN ISNULL(s.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END   
-								ELSE 1
-						END = 1
-						and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear) AS SourceTable
-						PIVOT
-						(	
-							COUNT(StudentCount)
-							FOR CohortLength IN ([4],[5],[6])
-						) AS PivotTable
-						group by StateANSICode,
-						StateCode,
-						StateName,
-						SeaName,
-						SeaStateIdentifier,
-						OrganizationNcesIdentifier,
-						OrganizationStateIdentifier,
-						OrganizationName,
-						SeaStateIdentifier, CohortYear, CategoryCode
+					--insert into @cohortStudentCounts
+					--	(
+					--	StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	OrganizationNcesId,
+					--	OrganizationStateId,
+					--	OrganizationName,
+					--	ParentOrganizationStateId,
+					--	CategoryCode,
+					--	CohortYear,
+					--	CohortTotal,
+					--	FourYrCohortCount,
+					--	FiveYrCohortCount,
+					--	SixYrCohortCount
+					--	)
+					--	SELECT DISTINCT 			
+					--	StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	OrganizationNcesIdentifier,
+					--	OrganizationStateIdentifier,
+					--	OrganizationName,
+					--	SeaStateIdentifier,
+					--	CategoryCode,
+					--	CohortYear,
+					--	SUM([4]) + SUM([5]) + SUM([6]),
+					--	SUM([4]), 
+					--	SUM([5]), 
+					--	SUM([6])
+					--	FROM (select f.DimStudentId,s.StateANSICode,s.StateCode,s.StateName,
+					--	s.SeaName,
+					--	s.SeaStateIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaNcesIdentifier
+					--		 when @reportLevel = 'sch' then SchoolNcesIdentifier
+					--		 else s.SeaStateIdentifier end as OrganizationNcesIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaStateIdentifier
+					--		 when @reportLevel = 'sch' then SchoolStateIdentifier
+					--		 else s.SeaStateIdentifier end as OrganizationStateIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaName
+					--		 when @reportLevel = 'sch' then SchoolName
+					--		 else s.SeaName end as OrganizationName,
+					--	CASE WHEN i.DisabilityEdFactsCode <> 'MISSING' THEN 'Students With Disabilities (Rate)'
+					--		 WHEN i.DisabilityEdFactsCode = 'MISSING' THEN 'Students Without Disabilities (Rate)' END as CategoryCode,
+					--	Convert(int,SUBSTRING(Cohort,6,4)) as CohortYear,
+					--	(Convert(int,SUBSTRING(Cohort,6,4)) - Convert(int,SUBSTRING(Cohort,1,4))) as CohortLength,
+					--	f.StudentCount
+					--	from rds.FactStudentCounts f
+					--	inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
+					--	inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
+					--	inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
+					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaPartBStatusId = i.DimIdeaPartBStatusId
+					--	inner join rds.DimLeas l on l.DimLeaID = f.DimLeaId
+					--	where ft.FactTypeCode = @dimFactTypeCode 
+					--	and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear
+					--	-- CIID-1963
+					--	and CASE 
+					--			WHEN @reportLevel = 'lea' THEN 
+					--				CASE WHEN ISNULL(l.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END 
+					--			WHEN @reportLevel = 'sch' THEN 
+					--				CASE WHEN ISNULL(s.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END   
+					--			ELSE 1
+					--	END = 1
+					--	UNION
+					--	select distinct f.DimStudentId,s.StateANSICode,s.StateCode,s.StateName,
+					--	s.SeaName,
+					--	s.SeaStateIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaNcesIdentifier
+					--		 when @reportLevel = 'sch' then SchoolNcesIdentifier
+					--		 else s.SeaStateIdentifier end as OrganizationNcesIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaStateIdentifier
+					--		 when @reportLevel = 'sch' then SchoolStateIdentifier
+					--		 else s.SeaStateIdentifier end as OrganizationStateIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaName
+					--		 when @reportLevel = 'sch' then SchoolName
+					--		 else s.SeaName end as OrganizationName,
+					--	'All Students (Rate)' as CategoryCode,
+					--	Convert(int,SUBSTRING(Cohort,6,4)) as CohortYear,
+					--	(Convert(int,SUBSTRING(Cohort,6,4)) - Convert(int,SUBSTRING(Cohort,1,4))) as CohortLength,
+					--	f.StudentCount
+					--	from rds.FactStudentCounts f
+					--	inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
+					--	inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
+					--	inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
+					--	inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
+					--	where ft.FactTypeCode = @dimFactTypeCode
+					--	-- CIID-1963
+					--	and CASE 
+					--			WHEN @reportLevel = 'lea' THEN 
+					--				CASE WHEN ISNULL(l.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END 
+					--			WHEN @reportLevel = 'sch' THEN 
+					--				CASE WHEN ISNULL(s.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END   
+					--			ELSE 1
+					--	END = 1
+					--	and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear) AS SourceTable
+					--	PIVOT
+					--	(	
+					--		COUNT(StudentCount)
+					--		FOR CohortLength IN ([4],[5],[6])
+					--	) AS PivotTable
+					--	group by StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	SeaName,
+					--	SeaStateIdentifier,
+					--	OrganizationNcesIdentifier,
+					--	OrganizationStateIdentifier,
+					--	OrganizationName,
+					--	SeaStateIdentifier, CohortYear, CategoryCode
 						
-					end
-					else if @categorySetCode = 'disabilitytype'
-					begin
+					--end
+					--else if @categorySetCode = 'disabilitytype'
+					--begin
 
-						insert into @cohortStudentCounts
-						(
-						StateANSICode,
-						StateCode,
-						StateName,
-						OrganizationNcesId,
-						OrganizationStateId,
-						OrganizationName,
-						ParentOrganizationStateId,
-						CategoryCode,
-						CohortYear,
-						CohortTotal,
-						FourYrCohortCount,
-						FiveYrCohortCount,
-						SixYrCohortCount
-						)
-						SELECT DISTINCT 			
-						StateANSICode,
-						StateCode,
-						StateName,
-						OrganizationNcesIdentifier,
-						OrganizationStateIdentifier,
-						OrganizationName,
-						SeaStateIdentifier,
-						DisabilityEdFactsCode as CategoryCode,
-						CohortYear,
-						SUM([4]) + SUM([5]) + SUM([6]),
-						SUM([4]), 
-						SUM([5]), 
-						SUM([6])
-						FROM (select 
-						f.DimStudentId,
-						s.StateANSICode,
-						s.StateCode,
-						s.StateName,
-						s.SeaName,
-						s.SeaStateIdentifier,
-						case when @reportLevel = 'lea' then s.LeaNcesIdentifier
-							 when @reportLevel = 'sch' then SchoolNcesIdentifier
-							 else s.SeaStateIdentifier end as OrganizationNcesIdentifier,
-						case when @reportLevel = 'lea' then s.LeaStateIdentifier
-							 when @reportLevel = 'sch' then SchoolStateIdentifier
-							 else s.SeaStateIdentifier end as OrganizationStateIdentifier,
-						case when @reportLevel = 'lea' then s.LeaName
-							 when @reportLevel = 'sch' then SchoolName
-							 else s.SeaName end as OrganizationName,
-						i.DisabilityDescription as DisabilityEdFactsCode,
-						Convert(int,SUBSTRING(Cohort,6,4)) as CohortYear,
-						(Convert(int,SUBSTRING(Cohort,6,4)) - Convert(int,SUBSTRING(Cohort,1,4))) as CohortLength,
-						f.StudentCount
-						from rds.FactStudentCounts f
-						inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
-						inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
-						inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
-						inner join rds.DimIdeaStatuses i on f.DimIdeaStatusId = i.DimIdeaStatusId
-						inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
-						where ft.FactTypeCode = @dimFactTypeCode and i.DisabilityEdFactsCode <> 'MISSING'
-						-- CIID-1963
-						and CASE 
-								WHEN @reportLevel = 'lea' THEN 
-									CASE WHEN ISNULL(l.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END 
-								WHEN @reportLevel = 'sch' THEN 
-									CASE WHEN ISNULL(s.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END   
-								ELSE 1
-						END = 1
-						and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear) AS SourceTable
-						PIVOT
-						(	
-							COUNT(StudentCount)
-							FOR CohortLength IN ([4],[5],[6])
-						) AS PivotTable
-						group by StateANSICode,
-						StateCode,
-						StateName,
-						SeaName,
-						SeaStateIdentifier,
-						OrganizationNcesIdentifier,
-						OrganizationStateIdentifier,
-						OrganizationName,
-						SeaStateIdentifier,DisabilityEdFactsCode, CohortYear
-						END
-					else if @categorySetCode = 'raceethnicity'
-					begin
+					--	insert into @cohortStudentCounts
+					--	(
+					--	StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	OrganizationNcesId,
+					--	OrganizationStateId,
+					--	OrganizationName,
+					--	ParentOrganizationStateId,
+					--	CategoryCode,
+					--	CohortYear,
+					--	CohortTotal,
+					--	FourYrCohortCount,
+					--	FiveYrCohortCount,
+					--	SixYrCohortCount
+					--	)
+					--	SELECT DISTINCT 			
+					--	StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	OrganizationNcesIdentifier,
+					--	OrganizationStateIdentifier,
+					--	OrganizationName,
+					--	SeaStateIdentifier,
+					--	DisabilityEdFactsCode as CategoryCode,
+					--	CohortYear,
+					--	SUM([4]) + SUM([5]) + SUM([6]),
+					--	SUM([4]), 
+					--	SUM([5]), 
+					--	SUM([6])
+					--	FROM (select 
+					--	f.DimStudentId,
+					--	s.StateANSICode,
+					--	s.StateCode,
+					--	s.StateName,
+					--	s.SeaName,
+					--	s.SeaStateIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaNcesIdentifier
+					--		 when @reportLevel = 'sch' then SchoolNcesIdentifier
+					--		 else s.SeaStateIdentifier end as OrganizationNcesIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaStateIdentifier
+					--		 when @reportLevel = 'sch' then SchoolStateIdentifier
+					--		 else s.SeaStateIdentifier end as OrganizationStateIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaName
+					--		 when @reportLevel = 'sch' then SchoolName
+					--		 else s.SeaName end as OrganizationName,
+					--	i.DisabilityDescription as DisabilityEdFactsCode,
+					--	Convert(int,SUBSTRING(Cohort,6,4)) as CohortYear,
+					--	(Convert(int,SUBSTRING(Cohort,6,4)) - Convert(int,SUBSTRING(Cohort,1,4))) as CohortLength,
+					--	f.StudentCount
+					--	from rds.FactStudentCounts f
+					--	inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
+					--	inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
+					--	inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
+					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaPartBStatusId = i.DimIdeaPartBStatusId
+					--	inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
+					--	where ft.FactTypeCode = @dimFactTypeCode and i.DisabilityEdFactsCode <> 'MISSING'
+					--	-- CIID-1963
+					--	and CASE 
+					--			WHEN @reportLevel = 'lea' THEN 
+					--				CASE WHEN ISNULL(l.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END 
+					--			WHEN @reportLevel = 'sch' THEN 
+					--				CASE WHEN ISNULL(s.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END   
+					--			ELSE 1
+					--	END = 1
+					--	and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear) AS SourceTable
+					--	PIVOT
+					--	(	
+					--		COUNT(StudentCount)
+					--		FOR CohortLength IN ([4],[5],[6])
+					--	) AS PivotTable
+					--	group by StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	SeaName,
+					--	SeaStateIdentifier,
+					--	OrganizationNcesIdentifier,
+					--	OrganizationStateIdentifier,
+					--	OrganizationName,
+					--	SeaStateIdentifier,DisabilityEdFactsCode, CohortYear
+					--	END
+					--else if @categorySetCode = 'raceethnicity'
+					--begin
 
-					insert into @cohortStudentCounts
-						(
-						StateANSICode,
-						StateCode,
-						StateName,
-						OrganizationNcesId,
-						OrganizationStateId,
-						OrganizationName,
-						ParentOrganizationStateId,
-						CategoryCode,
-						CohortYear,
-						CohortTotal,
-						FourYrCohortCount,
-						FiveYrCohortCount,
-						SixYrCohortCount
-						)
-						SELECT DISTINCT 			
-						StateANSICode,
-						StateCode,
-						StateName,
-						OrganizationNcesIdentifier,
-						OrganizationStateIdentifier,
-						OrganizationName,
-						SeaStateIdentifier,
-						RaceCode,
-						CohortYear,
-						SUM([4]) + SUM([5]) + SUM([6]),
-						SUM([4]), 
-						SUM([5]), 
-						SUM([6])
-						FROM (select 
-						f.DimStudentId,
-						s.StateANSICode,
-						s.StateCode,
-						s.StateName,
-						s.SeaName,
-						s.SeaStateIdentifier,
-						case when @reportLevel = 'lea' then s.LeaNcesIdentifier
-							 when @reportLevel = 'sch' then SchoolNcesIdentifier
-							 else s.SeaStateIdentifier end as OrganizationNcesIdentifier,
-						case when @reportLevel = 'lea' then s.LeaStateIdentifier
-							 when @reportLevel = 'sch' then SchoolStateIdentifier
-							 else s.SeaStateIdentifier end as OrganizationStateIdentifier,
-						case when @reportLevel = 'lea' then s.LeaName
-							 when @reportLevel = 'sch' then SchoolName
-							 else s.SeaName end as OrganizationName,
-						r.RaceDescription as RaceCode,
-						Convert(int,SUBSTRING(Cohort,6,4)) as CohortYear,
-						(Convert(int,SUBSTRING(Cohort,6,4)) - Convert(int,SUBSTRING(Cohort,1,4))) as CohortLength,
-						f.StudentCount
-						from rds.FactStudentCounts f
-						inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
-						inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
-						inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
-						inner join rds.DimIdeaStatuses i on f.DimIdeaStatusId = i.DimIdeaStatusId
-						inner join rds.DimRaces r on f.DimRaceId = r.DimRaceId and ft.DimFactTypeId = r.DimFactTypeId
-						inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
-						where ft.FactTypeCode = @dimFactTypeCode
-						-- CIID-1963
-						and CASE 
-								WHEN @reportLevel = 'lea' THEN 
-									CASE WHEN ISNULL(l.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END 
-								WHEN @reportLevel = 'sch' THEN 
-									CASE WHEN ISNULL(s.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END   
-								ELSE 1
-						END = 1
-						and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear) AS SourceTable
-						PIVOT
-						(	
-							COUNT(StudentCount)
-							FOR CohortLength IN ([4],[5],[6])
-						) AS PivotTable
-						group by StateANSICode,
-						StateCode,
-						StateName,
-						SeaName,
-						SeaStateIdentifier,
-						OrganizationNcesIdentifier,
-						OrganizationStateIdentifier,
-						OrganizationName,
-						SeaStateIdentifier, CohortYear, RaceCode
+					--insert into @cohortStudentCounts
+					--	(
+					--	StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	OrganizationNcesId,
+					--	OrganizationStateId,
+					--	OrganizationName,
+					--	ParentOrganizationStateId,
+					--	CategoryCode,
+					--	CohortYear,
+					--	CohortTotal,
+					--	FourYrCohortCount,
+					--	FiveYrCohortCount,
+					--	SixYrCohortCount
+					--	)
+					--	SELECT DISTINCT 			
+					--	StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	OrganizationNcesIdentifier,
+					--	OrganizationStateIdentifier,
+					--	OrganizationName,
+					--	SeaStateIdentifier,
+					--	RaceCode,
+					--	CohortYear,
+					--	SUM([4]) + SUM([5]) + SUM([6]),
+					--	SUM([4]), 
+					--	SUM([5]), 
+					--	SUM([6])
+					--	FROM (select 
+					--	f.DimStudentId,
+					--	s.StateANSICode,
+					--	s.StateCode,
+					--	s.StateName,
+					--	s.SeaName,
+					--	s.SeaStateIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaNcesIdentifier
+					--		 when @reportLevel = 'sch' then SchoolNcesIdentifier
+					--		 else s.SeaStateIdentifier end as OrganizationNcesIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaStateIdentifier
+					--		 when @reportLevel = 'sch' then SchoolStateIdentifier
+					--		 else s.SeaStateIdentifier end as OrganizationStateIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaName
+					--		 when @reportLevel = 'sch' then SchoolName
+					--		 else s.SeaName end as OrganizationName,
+					--	r.RaceDescription as RaceCode,
+					--	Convert(int,SUBSTRING(Cohort,6,4)) as CohortYear,
+					--	(Convert(int,SUBSTRING(Cohort,6,4)) - Convert(int,SUBSTRING(Cohort,1,4))) as CohortLength,
+					--	f.StudentCount
+					--	from rds.FactStudentCounts f
+					--	inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
+					--	inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
+					--	inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
+					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaPartBStatusId = i.DimIdeaPartBStatusId
+					--	inner join rds.DimRaces r on f.DimRaceId = r.DimRaceId and ft.DimFactTypeId = r.DimFactTypeId
+					--	inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
+					--	where ft.FactTypeCode = @dimFactTypeCode
+					--	-- CIID-1963
+					--	and CASE 
+					--			WHEN @reportLevel = 'lea' THEN 
+					--				CASE WHEN ISNULL(l.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END 
+					--			WHEN @reportLevel = 'sch' THEN 
+					--				CASE WHEN ISNULL(s.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END   
+					--			ELSE 1
+					--	END = 1
+					--	and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear) AS SourceTable
+					--	PIVOT
+					--	(	
+					--		COUNT(StudentCount)
+					--		FOR CohortLength IN ([4],[5],[6])
+					--	) AS PivotTable
+					--	group by StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	SeaName,
+					--	SeaStateIdentifier,
+					--	OrganizationNcesIdentifier,
+					--	OrganizationStateIdentifier,
+					--	OrganizationName,
+					--	SeaStateIdentifier, CohortYear, RaceCode
 						
-					end
-					else if @categorySetCode = 'cteparticipation'
-					begin
+					--end
+					--else if @categorySetCode = 'cteparticipation'
+					--begin
 
-					insert into @cohortStudentCounts
-						(
-						StateANSICode,
-						StateCode,
-						StateName,
-						OrganizationNcesId,
-						OrganizationStateId,
-						OrganizationName,
-						ParentOrganizationStateId,
-						CategoryCode,
-						CohortYear,
-						CohortTotal,
-						FourYrCohortCount,
-						FiveYrCohortCount,
-						SixYrCohortCount
-						)
-						SELECT DISTINCT 			
-						StateANSICode,
-						StateCode,
-						StateName,
-						OrganizationNcesIdentifier,
-						OrganizationStateIdentifier,
-						OrganizationName,
-						SeaStateIdentifier,
-						CteProgramEdFactsCode,
-						CohortYear,
-						SUM([4]) + SUM([5]) + SUM([6]),
-						SUM([4]), 
-						SUM([5]), 
-						SUM([6])
-						FROM (select 
-						f.DimStudentId,
-						s.StateANSICode,
-						s.StateCode,
-						s.StateName,
-						s.SeaName,
-						s.SeaStateIdentifier,
-						case when @reportLevel = 'lea' then s.LeaNcesIdentifier
-							 when @reportLevel = 'sch' then SchoolNcesIdentifier
-							 else s.SeaStateIdentifier end as OrganizationNcesIdentifier,
-						case when @reportLevel = 'lea' then s.LeaStateIdentifier
-							 when @reportLevel = 'sch' then SchoolStateIdentifier
-							 else s.SeaStateIdentifier end as OrganizationStateIdentifier,
-						case when @reportLevel = 'lea' then s.LeaName
-							 when @reportLevel = 'sch' then SchoolName
-							 else s.SeaName end as OrganizationName,
-						prog.CteProgramDescription as CteProgramEdFactsCode,
-						Convert(int,SUBSTRING(Cohort,6,4)) as CohortYear,
-						(Convert(int,SUBSTRING(Cohort,6,4)) - Convert(int,SUBSTRING(Cohort,1,4))) as CohortLength,
-						f.StudentCount
-						from rds.FactStudentCounts f
-						inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
-						inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
-						inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
-						inner join rds.DimIdeaStatuses i on f.DimIdeaStatusId = i.DimIdeaStatusId
-						inner join rds.DimCteStatuses prog on prog.DimCteStatusId = f.DimCteStatusId
-						inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
-						where ft.FactTypeCode = @dimFactTypeCode and prog.CteProgramEdFactsCode <> 'MISSING'
-						-- CIID-1963
-						and CASE 
-								WHEN @reportLevel = 'lea' THEN 
-									CASE WHEN ISNULL(l.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END 
-								WHEN @reportLevel = 'sch' THEN 
-									CASE WHEN ISNULL(s.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END   
-								ELSE 1
-						END = 1
-						and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear) AS SourceTable
-						PIVOT
-						(	
-							COUNT(StudentCount)
-							FOR CohortLength IN ([4],[5],[6])
-						) AS PivotTable
-						group by StateANSICode,
-						StateCode,
-						StateName,
-						SeaName,
-						SeaStateIdentifier,
-						OrganizationNcesIdentifier,
-						OrganizationStateIdentifier,
-						OrganizationName,
-						SeaStateIdentifier, CohortYear, CteProgramEdFactsCode
+					--insert into @cohortStudentCounts
+					--	(
+					--	StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	OrganizationNcesId,
+					--	OrganizationStateId,
+					--	OrganizationName,
+					--	ParentOrganizationStateId,
+					--	CategoryCode,
+					--	CohortYear,
+					--	CohortTotal,
+					--	FourYrCohortCount,
+					--	FiveYrCohortCount,
+					--	SixYrCohortCount
+					--	)
+					--	SELECT DISTINCT 			
+					--	StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	OrganizationNcesIdentifier,
+					--	OrganizationStateIdentifier,
+					--	OrganizationName,
+					--	SeaStateIdentifier,
+					--	CteProgramEdFactsCode,
+					--	CohortYear,
+					--	SUM([4]) + SUM([5]) + SUM([6]),
+					--	SUM([4]), 
+					--	SUM([5]), 
+					--	SUM([6])
+					--	FROM (select 
+					--	f.DimStudentId,
+					--	s.StateANSICode,
+					--	s.StateCode,
+					--	s.StateName,
+					--	s.SeaName,
+					--	s.SeaStateIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaNcesIdentifier
+					--		 when @reportLevel = 'sch' then SchoolNcesIdentifier
+					--		 else s.SeaStateIdentifier end as OrganizationNcesIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaStateIdentifier
+					--		 when @reportLevel = 'sch' then SchoolStateIdentifier
+					--		 else s.SeaStateIdentifier end as OrganizationStateIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaName
+					--		 when @reportLevel = 'sch' then SchoolName
+					--		 else s.SeaName end as OrganizationName,
+					--	prog.CteProgramDescription as CteProgramEdFactsCode,
+					--	Convert(int,SUBSTRING(Cohort,6,4)) as CohortYear,
+					--	(Convert(int,SUBSTRING(Cohort,6,4)) - Convert(int,SUBSTRING(Cohort,1,4))) as CohortLength,
+					--	f.StudentCount
+					--	from rds.FactStudentCounts f
+					--	inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
+					--	inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
+					--	inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
+					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaPartBStatusId = i.DimIdeaPartBStatusId
+					--	inner join rds.DimCteStatuses prog on prog.DimCteStatusId = f.DimCteStatusId
+					--	inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
+					--	where ft.FactTypeCode = @dimFactTypeCode and prog.CteProgramEdFactsCode <> 'MISSING'
+					--	-- CIID-1963
+					--	and CASE 
+					--			WHEN @reportLevel = 'lea' THEN 
+					--				CASE WHEN ISNULL(l.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END 
+					--			WHEN @reportLevel = 'sch' THEN 
+					--				CASE WHEN ISNULL(s.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END   
+					--			ELSE 1
+					--	END = 1
+					--	and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear) AS SourceTable
+					--	PIVOT
+					--	(	
+					--		COUNT(StudentCount)
+					--		FOR CohortLength IN ([4],[5],[6])
+					--	) AS PivotTable
+					--	group by StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	SeaName,
+					--	SeaStateIdentifier,
+					--	OrganizationNcesIdentifier,
+					--	OrganizationStateIdentifier,
+					--	OrganizationName,
+					--	SeaStateIdentifier, CohortYear, CteProgramEdFactsCode
 						
-					end
-					else if @categorySetCode = 'exitingspeceducation'
-					begin
+					--end
+					--else if @categorySetCode = 'exitingspeceducation'
+					--begin
 
-					insert into @cohortStudentCounts
-						(
-						StateANSICode,
-						StateCode,
-						StateName,
-						OrganizationNcesId,
-						OrganizationStateId,
-						OrganizationName,
-						ParentOrganizationStateId,
-						CategoryCode,
-						CohortYear,
-						CohortTotal,
-						FourYrCohortCount,
-						FiveYrCohortCount,
-						SixYrCohortCount
-						)
-						SELECT DISTINCT 			
-						StateANSICode,
-						StateCode,
-						StateName,
-						OrganizationNcesIdentifier,
-						OrganizationStateIdentifier,
-						OrganizationName,
-						SeaStateIdentifier,
-						CategoryCode,
-						CohortYear,
-						SUM([4]) + SUM([5]) + SUM([6]),
-						SUM([4]), 
-						SUM([5]), 
-						SUM([6])
-						FROM (select 
-						f.DimStudentId,
-						s.StateANSICode,
-						s.StateCode,
-						s.StateName,
-						s.SeaName,
-						s.SeaStateIdentifier,
-						case when @reportLevel = 'lea' then s.LeaNcesIdentifier
-							 when @reportLevel = 'sch' then SchoolNcesIdentifier
-							 else s.SeaStateIdentifier end as OrganizationNcesIdentifier,
-						case when @reportLevel = 'lea' then s.LeaStateIdentifier
-							 when @reportLevel = 'sch' then SchoolStateIdentifier
-							 else s.SeaStateIdentifier end as OrganizationStateIdentifier,
-						case when @reportLevel = 'lea' then s.LeaName
-							 when @reportLevel = 'sch' then SchoolName
-							 else s.SeaName end as OrganizationName,
-						'Exited Special Education and Returned to Regular Education' as CategoryCode,
-						Convert(int,SUBSTRING(Cohort,6,4)) as CohortYear,
-						(Convert(int,SUBSTRING(Cohort,6,4)) - Convert(int,SUBSTRING(Cohort,1,4))) as CohortLength,
-						f.StudentCount
-						from rds.FactStudentCounts f
-						inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
-						inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
-						inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
-						inner join rds.DimIdeaStatuses i on f.DimIdeaStatusId = i.DimIdeaStatusId
-						inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
-						where ft.FactTypeCode = @dimFactTypeCode and i.BasisOfExitEdFactsCode <> 'MISSING'
-						-- CIID-1963
-						and CASE 
-								WHEN @reportLevel = 'lea' THEN 
-									CASE WHEN ISNULL(l.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END 
-								WHEN @reportLevel = 'sch' THEN 
-									CASE WHEN ISNULL(s.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END   
-								ELSE 1
-						END = 1
-						and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear) AS SourceTable
-						PIVOT
-						(	
-							COUNT(StudentCount)
-							FOR CohortLength IN ([4],[5],[6])
-						) AS PivotTable
-						group by StateANSICode,
-						StateCode,
-						StateName,
-						SeaName,
-						SeaStateIdentifier,
-						OrganizationNcesIdentifier,
-						OrganizationStateIdentifier,
-						OrganizationName,
-						SeaStateIdentifier, CohortYear, CategoryCode
+					--insert into @cohortStudentCounts
+					--	(
+					--	StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	OrganizationNcesId,
+					--	OrganizationStateId,
+					--	OrganizationName,
+					--	ParentOrganizationStateId,
+					--	CategoryCode,
+					--	CohortYear,
+					--	CohortTotal,
+					--	FourYrCohortCount,
+					--	FiveYrCohortCount,
+					--	SixYrCohortCount
+					--	)
+					--	SELECT DISTINCT 			
+					--	StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	OrganizationNcesIdentifier,
+					--	OrganizationStateIdentifier,
+					--	OrganizationName,
+					--	SeaStateIdentifier,
+					--	CategoryCode,
+					--	CohortYear,
+					--	SUM([4]) + SUM([5]) + SUM([6]),
+					--	SUM([4]), 
+					--	SUM([5]), 
+					--	SUM([6])
+					--	FROM (select 
+					--	f.DimStudentId,
+					--	s.StateANSICode,
+					--	s.StateCode,
+					--	s.StateName,
+					--	s.SeaName,
+					--	s.SeaStateIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaNcesIdentifier
+					--		 when @reportLevel = 'sch' then SchoolNcesIdentifier
+					--		 else s.SeaStateIdentifier end as OrganizationNcesIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaStateIdentifier
+					--		 when @reportLevel = 'sch' then SchoolStateIdentifier
+					--		 else s.SeaStateIdentifier end as OrganizationStateIdentifier,
+					--	case when @reportLevel = 'lea' then s.LeaName
+					--		 when @reportLevel = 'sch' then SchoolName
+					--		 else s.SeaName end as OrganizationName,
+					--	'Exited Special Education and Returned to Regular Education' as CategoryCode,
+					--	Convert(int,SUBSTRING(Cohort,6,4)) as CohortYear,
+					--	(Convert(int,SUBSTRING(Cohort,6,4)) - Convert(int,SUBSTRING(Cohort,1,4))) as CohortLength,
+					--	f.StudentCount
+					--	from rds.FactStudentCounts f
+					--	inner join rds.DimFactTypes ft on f.DimFactTypeId = ft.DimFactTypeId
+					--	inner join rds.DimSchools s on f.DimSchoolId = s.DimSchoolId
+					--	inner join rds.DimStudents students on students.DimStudentId = f.DimStudentId
+					--	inner join rds.DimIdeaPartBStatuses i on f.DimIdeaPartBStatusId = i.DimIdeaPartBStatusId
+					--	inner join rds.DimLeas l on l.DimLeaId = f.DimLeaId
+					--	where ft.FactTypeCode = @dimFactTypeCode and i.BasisOfExitEdFactsCode <> 'MISSING'
+					--	-- CIID-1963
+					--	and CASE 
+					--			WHEN @reportLevel = 'lea' THEN 
+					--				CASE WHEN ISNULL(l.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END 
+					--			WHEN @reportLevel = 'sch' THEN 
+					--				CASE WHEN ISNULL(s.ReportedFederally, 1) = 1 THEN 1 ELSE 0 END   
+					--			ELSE 1
+					--	END = 1
+					--	and f.DimSchoolId <> -1 and students.Cohort is not null and SUBSTRING(Cohort,6,4) = @reportYear) AS SourceTable
+					--	PIVOT
+					--	(	
+					--		COUNT(StudentCount)
+					--		FOR CohortLength IN ([4],[5],[6])
+					--	) AS PivotTable
+					--	group by StateANSICode,
+					--	StateCode,
+					--	StateName,
+					--	SeaName,
+					--	SeaStateIdentifier,
+					--	OrganizationNcesIdentifier,
+					--	OrganizationStateIdentifier,
+					--	OrganizationName,
+					--	SeaStateIdentifier, CohortYear, CategoryCode
 						
-					end
+					--end
 
-					insert into @results2
-						(
-							ReportCode,
-							ReportYear,
-							ReportLevel,
-							CategorySetCode,
-							StateANSICode,
-							StateCode,
-							StateName,
-							OrganizationNcesId,
-							OrganizationStateId,
-							OrganizationName,
-							ParentOrganizationStateId,
-							Category1,
-							col_1,
-							col_2,
-							col_3,
-							col_4,
-							col_5,
-							col_6,
-							col_7,
-							col_8,
-							col_9,
-							col_10,
-							col_11,
-							col_12a,
-							col_12b,
-							col_13,
-							col_14a,
-							col_14b,
-							col_14c,
-							col_14d,
-							col_15,
-							col_16,
-							col_17,
-							col_18
-						)
-						SELECT	
-						@reportCode, CohortYear, @reportLevel, @categorySetCode,
-						StateANSICode, StateCode, StateName, OrganizationNcesId, OrganizationStateId, OrganizationName, ParentOrganizationStateId,CategoryCode,
-						null as col_1, CohortTotal, 
-						FourYrCohortCount, FiveYrCohortCount, SixYrCohortCount,
-						CASE WHEN CohortTotal > 0 THEN FourYrCohortCount / CohortTotal ELSE 0 END,
-						CASE WHEN CohortTotal > 0 THEN (FourYrCohortCount + FiveYrCohortCount) / CohortTotal ELSE 0 END,
-						CASE WHEN CohortTotal > 0 THEN (FourYrCohortCount + FiveYrCohortCount + SixYrCohortCount) / CohortTotal ELSE 0 END,
-						null as col_9,
-						null as col_10,
-						null as col_11,
-						null as col_12a,
-						null as col_12b,
-						null as col_13,
-						null as col_14a,
-						null as col_14b,
-						null as col_14c,
-						null as col_14d,
-						null as col_15,
-						null as col_16,
-						null as col_17,
-						null as col_18
-						FROM @cohortStudentCounts
+					--insert into @results2
+					--	(
+					--		ReportCode,
+					--		ReportYear,
+					--		ReportLevel,
+					--		CategorySetCode,
+					--		StateANSICode,
+					--		StateCode,
+					--		StateName,
+					--		OrganizationNcesId,
+					--		OrganizationStateId,
+					--		OrganizationName,
+					--		ParentOrganizationStateId,
+					--		Category1,
+					--		col_1,
+					--		col_2,
+					--		col_3,
+					--		col_4,
+					--		col_5,
+					--		col_6,
+					--		col_7,
+					--		col_8,
+					--		col_9,
+					--		col_10,
+					--		col_11,
+					--		col_12a,
+					--		col_12b,
+					--		col_13,
+					--		col_14a,
+					--		col_14b,
+					--		col_14c,
+					--		col_14d,
+					--		col_15,
+					--		col_16,
+					--		col_17,
+					--		col_18
+					--	)
+					--	SELECT	
+					--	@reportCode, CohortYear, @reportLevel, @categorySetCode,
+					--	StateANSICode, StateCode, StateName, OrganizationNcesId, OrganizationStateId, OrganizationName, ParentOrganizationStateId,CategoryCode,
+					--	null as col_1, CohortTotal, 
+					--	FourYrCohortCount, FiveYrCohortCount, SixYrCohortCount,
+					--	CASE WHEN CohortTotal > 0 THEN FourYrCohortCount / CohortTotal ELSE 0 END,
+					--	CASE WHEN CohortTotal > 0 THEN (FourYrCohortCount + FiveYrCohortCount) / CohortTotal ELSE 0 END,
+					--	CASE WHEN CohortTotal > 0 THEN (FourYrCohortCount + FiveYrCohortCount + SixYrCohortCount) / CohortTotal ELSE 0 END,
+					--	null as col_9,
+					--	null as col_10,
+					--	null as col_11,
+					--	null as col_12a,
+					--	null as col_12b,
+					--	null as col_13,
+					--	null as col_14a,
+					--	null as col_14b,
+					--	null as col_14c,
+					--	null as col_14d,
+					--	null as col_15,
+					--	null as col_16,
+					--	null as col_17,
+					--	null as col_18
+					--	FROM @cohortStudentCounts
 
 
 				end

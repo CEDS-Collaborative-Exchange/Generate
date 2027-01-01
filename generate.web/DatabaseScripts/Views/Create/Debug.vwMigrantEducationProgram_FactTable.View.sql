@@ -49,7 +49,7 @@ AS
 	LEFT JOIN	RDS.DimLeas							LEAs				ON Fact.LeaId					= LEAs.DimLeaId
 	LEFT JOIN	RDS.DimK12Schools					Schools				ON Fact.K12SchoolId				= Schools.DimK12SchoolId
 	LEFT JOIN 	RDS.DimMigrantStatuses				Migrant				ON Fact.MigrantStatusId			= Migrant.DimMigrantStatusId
-	LEFT JOIN	RDS.DimIdeaStatuses					IDEAStatus			ON Fact.IdeaStatusId			= IDEAStatus.DimIdeaStatusId
+	LEFT JOIN	RDS.DimIdeaPartBStatuses			IDEAStatus			ON Fact.IdeaPartBStatusId		= IDEAStatus.DimIdeaPartBStatusId
 	LEFT JOIN	RDS.DimEnglishLearnerStatuses		EL					ON Fact.EnglishLearnerStatusId	= EL.DimEnglishLearnerStatusId
 	LEFT JOIN	RDS.DimAges							Ages				ON Fact.AgeId					= Ages.DimAgeId      
 	LEFT JOIN	RDS.DimRaces						Races				ON Fact.RaceId					= Races.DimRaceId

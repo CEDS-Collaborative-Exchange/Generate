@@ -16,9 +16,9 @@ AS
 	SELECT v.* INTO #vwDimK12EnrollmentStatuses FROM RDS.vwDimK12EnrollmentStatuses v JOIN #SchoolYears t on v.SchoolYear = t.SchoolYear
 	CREATE INDEX IX_vwDimK12EnrollmentStatuses ON #vwDimK12EnrollmentStatuses(SchoolYear, EnrollmentStatusMap, EntryTypeMap, ExitOrWithdrawalTypeMap, PostSecondaryEnrollmentStatusMap) INCLUDE (EnrollmentStatusCode, EntryTypeCode, ExitOrWithdrawalTypeCode, PostSecondaryEnrollmentStatusCode)
 
-	IF OBJECT_ID(N'tempdb..#vwDimIdeaStatuses') IS NOT NULL DROP TABLE #vwDimIdeaStatuses
-	SELECT v.* INTO #vwDimIdeaStatuses FROM RDS.vwDimIdeaStatuses v JOIN #SchoolYears t on v.SchoolYear = t.SchoolYear
-	CREATE INDEX IX_vwDimIdeaStatuses ON #vwDimIdeaStatuses(SchoolYear, IdeaIndicatorMap, IdeaEducationalEnvironmentForEarlyChildhoodMap, IdeaEducationalEnvironmentForSchoolAgeMap, SpecialEducationExitReasonMap) INCLUDE (IdeaEducationalEnvironmentForEarlyChildhoodCode, IdeaEducationalEnvironmentForSchoolAgeCode, SpecialEducationExitReasonCode)
+	IF OBJECT_ID(N'tempdb..#vwDimIdeaPartBStatuses') IS NOT NULL DROP TABLE #vwDimIdeaPartBStatuses
+	SELECT v.* INTO #vwDimIdeaPartBStatuses FROM RDS.vwDimIdeaPartBStatuses v JOIN #SchoolYears t on v.SchoolYear = t.SchoolYear
+	CREATE INDEX IX_vwDimIdeaPartBStatuses ON #vwDimIdeaPartBStatuses(SchoolYear, IdeaIndicatorMap, IdeaEducationalEnvironmentForEarlyChildhoodMap, IdeaEducationalEnvironmentForSchoolAgeMap, SpecialEducationExitReasonMap) INCLUDE (IdeaEducationalEnvironmentForEarlyChildhoodCode, IdeaEducationalEnvironmentForSchoolAgeCode, SpecialEducationExitReasonCode)
 
 	IF OBJECT_ID(N'tempdb..#vwDimEnglishLearnerStatuses') IS NOT NULL DROP TABLE #vwDimEnglishLearnerStatuses
 	SELECT v.* INTO #vwDimEnglishLearnerStatuses FROM RDS.vwDimEnglishLearnerStatuses v JOIN #SchoolYears t on v.SchoolYear = t.SchoolYear
@@ -88,7 +88,7 @@ AS
 			, [EnglishLearnerStatusId]                        INT NULL
 			, [K12EnrollmentStatusId]                         INT NULL
 			, [K12DemographicId]                              INT NULL
-			, [IdeaStatusId]                                  INT NULL
+			, [IdeaPartBStatusId]                             INT NULL
 			, [HomelessnessStatusId]                          INT NULL
 			, [EconomicallyDisadvantagedStatusId]             INT NULL
 			, [FosterCareStatusId]                            INT NULL
@@ -107,8 +107,8 @@ AS
 			, [StatusEndDateEnglishLearnerId]                 INT NULL
 			, [StatusStartDateHomelessnessId]                 INT NULL
 			, [StatusEndDateHomelessnessId]                   INT NULL
-			, [StatusStartDateIdeaId]                         INT NULL
-			, [StatusEndDateIdeaId]                           INT NULL
+			, [StatusStartDateIdeaPartBId]                    INT NULL
+			, [StatusEndDateIdeaPartBId]                      INT NULL
 			, [StatusStartDateMigrantId]                      INT NULL
 			, [StatusEndDateMigrantId]                        INT NULL
 			, [StatusStartDateMilitaryConnectedStudentId]     INT NULL
@@ -433,11 +433,11 @@ AS
 
 
 	UPDATE #Facts
-	SET   IdeaStatusId									= rdis.DimIdeaStatusId
+	SET   IdeaPartBStatusId								= rdis.DimIdeaPartBStatusId
 		, PrimaryDisabilityTypeId						= rdidtPrimary.DimIdeaDisabilityTypeId
 		, SecondaryDisabilityTypeId						= rdidtSecondary.DimIdeaDisabilityTypeId
-		, StatusStartDateIdeaId							= rddiStart.DimDateId 
-		, StatusEndDateIdeaId							= rddiEnd.DimDateId 
+		, StatusStartDateIdeaPartBId					= rddiStart.DimDateId 
+		, StatusEndDateIdeaPartBId						= rddiEnd.DimDateId 
 	FROM #Facts f
 	JOIN Staging.K12Enrollment ske
 		ON f.StagingId = ske.Id
@@ -457,7 +457,7 @@ AS
 		AND sidt.StudentIdentifierState = sppse.StudentIdentifierState
 		AND ISNULL(sidt.LeaIdentifierSeaAccountability, '') = ISNULL(sppse.LeaIdentifierSeaAccountability, '')
 		AND ISNULL(sidt.SchoolIdentifierSea, '') = ISNULL(sppse.SchoolIdentifierSea, '')
-	JOIN #vwDimIdeaStatuses rdis
+	JOIN #vwDimIdeaPartBStatuses rdis
 		ON ske.SchoolYear = rdis.SchoolYear
 		AND ISNULL(CAST(sppse.IDEAIndicator AS SMALLINT), -1)													= rdis.IdeaIndicatorMap
 		AND ISNULL(sppse.IDEAEducationalEnvironmentForEarlyChildhood, 'MISSING')								= ISNULL(rdis.IdeaEducationalEnvironmentForEarlyChildhoodMap, rdis.IdeaEducationalEnvironmentForEarlyChildhoodCode)
@@ -660,7 +660,7 @@ AS
 		, [EnglishLearnerStatusId]                        
 		, [K12EnrollmentStatusId]                         
 		, [K12DemographicId]                              
-		, [IdeaStatusId]                                  
+		, [IdeaPartBStatusId]                                  
 		, [HomelessnessStatusId]                          
 		, [EconomicallyDisadvantagedStatusId]             
 		, [FosterCareStatusId]                            
@@ -679,8 +679,8 @@ AS
 		, [StatusEndDateEnglishLearnerId]                 
 		, [StatusStartDateHomelessnessId]                 
 		, [StatusEndDateHomelessnessId]                   
-		, [StatusStartDateIdeaId]                         
-		, [StatusEndDateIdeaId]                           
+		, [StatusStartDateIdeaPartBId]                         
+		, [StatusEndDateIdeaPartBId]                           
 		, [StatusStartDateMigrantId]                      
 		, [StatusEndDateMigrantId]                        
 		, [StatusStartDateMilitaryConnectedStudentId]     
@@ -719,7 +719,7 @@ AS
 		, ISNULL([EnglishLearnerStatusId]                        , -1)
 		, ISNULL([K12EnrollmentStatusId]                         , -1)
 		, ISNULL([K12DemographicId]                              , -1)
-		, ISNULL([IdeaStatusId]                                  , -1)
+		, ISNULL([IdeaPartBStatusId]                             , -1)
 		, ISNULL([HomelessnessStatusId]                          , -1)
 		, ISNULL([EconomicallyDisadvantagedStatusId]             , -1)
 		, ISNULL([FosterCareStatusId]                            , -1)
@@ -738,8 +738,8 @@ AS
 		, ISNULL([StatusEndDateEnglishLearnerId]                 , -1)
 		, ISNULL([StatusStartDateHomelessnessId]                 , -1)
 		, ISNULL([StatusEndDateHomelessnessId]                   , -1)
-		, ISNULL([StatusStartDateIdeaId]                         , -1)
-		, ISNULL([StatusEndDateIdeaId]                           , -1)
+		, ISNULL([StatusStartDateIdeaPartBId]                    , -1)
+		, ISNULL([StatusEndDateIdeaPartBId]                      , -1)
 		, ISNULL([StatusStartDateMigrantId]                      , -1)
 		, ISNULL([StatusEndDateMigrantId]                        , -1)
 		, ISNULL([StatusStartDateMilitaryConnectedStudentId]     , -1)

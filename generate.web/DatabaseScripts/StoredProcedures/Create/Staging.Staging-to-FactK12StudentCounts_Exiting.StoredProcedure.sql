@@ -122,7 +122,7 @@ BEGIN
 			, LEAId										int null
 			, K12SchoolId								int null
 			, K12Student_CurrentId						int null
-			, IdeaStatusId								int null
+			, IdeaPartBStatusId							int null
 			, LanguageId								int null
 			, MigrantStatusId							int null
 			, K12StudentStatusId						int null
@@ -160,7 +160,7 @@ BEGIN
 			, ISNULL(rdl.DimLeaID, -1)											LEAId
 			, ISNULL(rdksch.DimK12SchoolId, -1)									K12SchoolId
 			, ISNULL(rdpc.DimPersonId, -1)										K12Student_CurrentId
-			, -1																IdeaStatusId
+			, -1																IdeaPartBStatusId
 			, -1																LanguageId
 			, -1																MigrantStatusId
 			, -1																K12StudentStatusId
@@ -325,7 +325,7 @@ BEGIN
 		
 	--Update the #Facts table with IDEA data
 		UPDATE #Facts
-		SET   IdeaStatusId = ISNULL(rdis.DimIdeaStatusId, -1)
+		SET   IdeaPartBStatusId = ISNULL(rdis.DimIdeaPartBStatusId, -1)
 			, PrimaryDisabilityTypeId = ISNULL(rdidt.DimIdeaDisabilityTypeId, -1)
 		FROM #Facts fact
 		JOIN Staging.ProgramParticipationSpecialEducation sppse
@@ -338,7 +338,7 @@ BEGIN
 			AND ISNULL(sidt.SchoolIdentifierSea, '') = ISNULL(sppse.SchoolIdentifierSea, '')
 			AND sidt.IsPrimaryDisability = 1
 			AND sppse.ProgramParticipationExitDate BETWEEN sidt.RecordStartDateTime AND ISNULL(sidt.RecordEndDateTime, @SYEndDate)
-		JOIN RDS.vwDimIdeaStatuses rdis
+		JOIN RDS.vwDimIdeaPartBStatuses rdis
 			ON  ISNULL(sppse.SpecialEducationExitReason, 'MISSING') = ISNULL(rdis.SpecialEducationExitReasonMap, rdis.SpecialEducationExitReasonCode)
 			AND IdeaIndicatorCode = 'Yes'
 			AND rdis.IdeaEducationalEnvironmentForSchoolAgeCode = 'MISSING'
@@ -387,7 +387,7 @@ BEGIN
 			, [LEAId]
 			, [K12SchoolId]
 			, [K12Student_CurrentId]
-			, [IdeaStatusId]
+			, [IdeaPartBStatusId]
 			, [LanguageId]
 			, [MigrantStatusId]
 			, [TitleIStatusId]
@@ -420,7 +420,7 @@ BEGIN
 			, [LEAId]
 			, [K12SchoolId]
 			, [K12Student_CurrentId]
-			, [IdeaStatusId]
+			, [IdeaPartBStatusId]
 			, [LanguageId]
 			, [MigrantStatusId]
 			, [TitleIStatusId]

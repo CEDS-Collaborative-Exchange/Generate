@@ -16,7 +16,7 @@ AS
 			, ISNULL(rdl.DimLeaID, -1)									LEAId									
 			, ISNULL(rdksch.DimK12SchoolId, -1)							K12SchoolId							
 			, ISNULL(rdp.DimPersonId, -1)								K12StudentId							
-			, ISNULL(rdis.DimIdeaStatusId, -1)							IdeaStatusId							
+			, ISNULL(rdis.DimIdeaPartBStatusId, -1)					    IdeaStatusId							
 			, -1														DisabilityStatusId							
 			, -1														LanguageId							
 			, -1								 						MigrantStatusId						
@@ -152,7 +152,7 @@ AS
 			--AND rdnds.NeglectedOrDelinquentStatusMap = sppnord.NeglectedOrDelinquentStatus
 		
 	--idea disability (RDS)
-		LEFT JOIN RDS.vwDimIdeaStatuses rdis
+		LEFT JOIN RDS.vwDimIdeaPartBStatuses rdis
 			ON rdis.SchoolYear = ske.SchoolYear
 			AND ISNULL(CAST(idea.IDEAIndicator AS SMALLINT), -1) = ISNULL(rdis.IdeaIndicatorMap, -1)
 			AND rdis.IdeaEducationalEnvironmentForSchoolAgeCode = 'MISSING'
@@ -198,7 +198,7 @@ AS
 	--------SA ADD--------------
 		--LEFT JOIN staging.SourceSystemReferenceData sssrd_race ON sssrd_race =  AND sssrd.TableName = 'refRace'
 		LEFT JOIN [RDS].[DimRaces] DR on dr.DimRaceId = rdr.DimRaceId
-		LEFT JOIN RDS.DimIdeaStatuses DIMIDEA ON DIMIDEA.DimIdeaStatusId = ISNULL(rdis.DimIdeaStatusId, -1)
+		LEFT JOIN RDS.DimIdeaPartBStatuses DIMIDEA ON DIMIDEA.DimIdeaPartBStatusId = ISNULL(rdis.DimIdeaPartBStatusId, -1)
 		LEFT JOIN [RDS].DimEnglishLearnerStatuses ELS ON ELS.DimEnglishLearnerStatusId = rdels.DimEnglishLearnerStatusId
 		LEFT JOIN RDS.DimNOrDStatuses LNGNORD ON LNGNORD.DimNOrDStatusId = rdnds.DimNOrDStatusId
 		CROSS JOIN (SELECT DimK12DemographicId,	SexCode	,	SexEdFactsCode FROM RDS.DimK12Demographics WHERE DimK12DemographicId = -1) DSex

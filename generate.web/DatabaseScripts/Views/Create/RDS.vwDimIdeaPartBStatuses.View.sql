@@ -1,7 +1,7 @@
-CREATE VIEW [RDS].[vwDimIdeaStatuses] 
+CREATE VIEW [RDS].[vwDimIdeaPartBStatuses] 
 AS
 	SELECT
-		DimIdeaStatusId
+		DimIdeaPartBStatusId
 		, rsy.SchoolYear
 		, rdis.SpecialEducationExitReasonCode
 		, sssrd.InputCode AS SpecialEducationExitReasonMap
@@ -14,7 +14,7 @@ AS
 			WHEN 'Yes' THEN 1
 			WHEN 'No' THEN 0
 		END AS IdeaIndicatorMap
-	FROM rds.DimIdeaStatuses rdis
+	FROM rds.DimIdeaPartBStatuses rdis
 	CROSS JOIN (select sy.SchoolYear
     			from rds.DimSchoolYearDataMigrationTypes dm
 	    			inner join rds.dimschoolyears sy

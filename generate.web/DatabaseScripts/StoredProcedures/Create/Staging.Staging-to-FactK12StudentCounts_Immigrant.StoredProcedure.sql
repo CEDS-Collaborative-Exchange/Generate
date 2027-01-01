@@ -81,7 +81,7 @@ BEGIN
 			, LEAId									int null
 			, K12SchoolId							int null
 			, K12Student_CurrentId					int null
-			, IdeaStatusId							int null
+			, IdeaPartBStatusId						int null
 			, DisabilityStatusId					int null
 			, LanguageId							int null
 			, MigrantStatusId						int null
@@ -118,7 +118,7 @@ BEGIN
 			, ISNULL(rdl.DimLeaID, -1)									LEAId									
 			, ISNULL(rdksch.DimK12SchoolId, -1)							K12SchoolId							
 			, ISNULL(rdpc.DimPersonId, -1)								K12Student_CurrentId
-			, -1														IdeaStatusId							
+			, -1														IdeaPartBStatusId
 			, -1														DisabilityStatusId							
 			, -1														LanguageId							
 			, -1								 						MigrantStatusId						
@@ -244,7 +244,7 @@ BEGIN
 			, [LEAId]
 			, [K12SchoolId]
 			, [K12Student_CurrentId]
-			, [IdeaStatusId]
+			, [IdeaPartBStatusId]
 			, [DisabilityStatusId]
 			, [LanguageId]
 			, [MigrantStatusId]
@@ -278,7 +278,7 @@ BEGIN
 			, [LEAId]
 			, [K12SchoolId]
 			, [K12Student_CurrentId]
-			, [IdeaStatusId]
+			, [IdeaPartBStatusId]
 			, [DisabilityStatusId]
 			, [LanguageId]
 			, [MigrantStatusId]

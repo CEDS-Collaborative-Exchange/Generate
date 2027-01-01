@@ -205,7 +205,7 @@ BEGIN
 								'
 								if @categorySetCode IN ('csb','csb1')
 									select @sql=@sql+'
-									inner join rds.DimIdeaStatuses idea on idea.DimIdeaStatusId=fact.IdeaStatusId
+									inner join rds.DimIdeaPartBStatuses idea on idea.DimIdeaPartBStatusId=fact.IdeaPartBStatusId
 								'
 								if @categorySetCode IN ('csc','csc1')
 									select @sql=@sql+'
@@ -224,7 +224,7 @@ BEGIN
 								'
 								if @categorySetCode = 'csb'
 									select @sql=@sql+'
-									inner join rds.DimIdeaStatuses idea on idea.DimIdeaStatusId=fact.IdeaStatusId
+									inner join rds.DimIdeaPartBStatuses idea on idea.DimIdeaPartBStatusId=fact.IdeaPartBStatusId
 								'
 								if @categorySetCode = 'csc'
 									select @sql=@sql+'
@@ -248,13 +248,13 @@ BEGIN
 							if @categorySetCode IN ('csa','csa1')
 								select @sql=@sql+' and fact.RaceId <> -1 '
 							if @categorySetCode IN ('csb','csb1')
-								select @sql=@sql+' and fact.IdeaStatusId <> -1 '
+								select @sql=@sql+' and fact.IdeaPartBStatusId <> -1 '
 							if @categorySetCode IN ('csc','csc1')
 								select @sql=@sql+' and fact.K12DemographicId <> -1 '
 							if @categorySetCode IN ('csd','csd1')
 								select @sql=@sql+' and fact.EcoDisStatusId <> -1 '
 							if @categorySetCode IN ('tot','tot1')
-								select @sql=@sql+' and fact.RaceId = -1 and fact.IdeaStatusId = -1 and fact.K12DemographicId = -1
+								select @sql=@sql+' and fact.RaceId = -1 and fact.IdeaPartBStatusId = -1 and fact.K12DemographicId = -1
 							'
 						END
 						ELSE
@@ -262,13 +262,13 @@ BEGIN
 							if @categorySetCode = 'csa'
 								select @sql=@sql+' and fact.RaceId <> -1 '
 							if @categorySetCode = 'csb'
-								select @sql=@sql+' and fact.IdeaStatusId <> -1 '
+								select @sql=@sql+' and fact.IdeaPartBStatusId <> -1 '
 							if @categorySetCode = 'csc'
 								select @sql=@sql+' and fact.K12DemographicId <> -1 '
 							if @categorySetCode = 'csd'
 								select @sql=@sql+' and fact.EcoDisStatusId <> -1 '
 							if @categorySetCode = 'tot'
-								select @sql=@sql+' and fact.RaceId = -1 and fact.IdeaStatusId = -1 and fact.K12DemographicId = -1
+								select @sql=@sql+' and fact.RaceId = -1 and fact.IdeaPartBStatusId = -1 and fact.K12DemographicId = -1
 							'
 						END	
 						
@@ -345,7 +345,7 @@ BEGIN
 						'
 						if @categorySetCode IN ('csb','csb1')
 							select @sql=@sql+'
-							inner join rds.DimIdeaStatuses idea on idea.DimIdeaStatusId=fact.IdeaStatusId
+							inner join rds.DimIdeaPartBStatuses idea on idea.DimIdeaPartBStatusId=fact.IdeaPartBStatusId
 						'
 						if @categorySetCode IN ('csc','csc1')
 							select @sql=@sql+'
@@ -364,7 +364,7 @@ BEGIN
 						'
 						if @categorySetCode = 'csb'
 							select @sql=@sql+'
-							inner join rds.DimIdeaStatuses idea on idea.DimIdeaStatusId=fact.IdeaStatusId
+							inner join rds.DimIdeaPartBStatuses idea on idea.DimIdeaPartBStatusId=fact.IdeaPartBStatusId
 						'
 						if @categorySetCode = 'csc'
 							select @sql=@sql+'
@@ -389,13 +389,13 @@ BEGIN
 						if @categorySetCode IN ('csa','csa1')
 							select @sql=@sql+' and fact.RaceId <> -1 '
 						if @categorySetCode IN ('csb','csb1')
-							select @sql=@sql+' and fact.IdeaStatusId <> -1 '
+							select @sql=@sql+' and fact.IdeaPartBStatusId <> -1 '
 						if @categorySetCode IN ('csc','csc1')
 							select @sql=@sql+' and fact.K12DemographicId <> -1 '
 						if @categorySetCode IN ('csd','csd1')
 							select @sql=@sql+' and fact.EcoDisStatusId <> -1 '
 						if @categorySetCode IN ('tot','tot1')
-							select @sql=@sql+' and fact.RaceId = -1 and fact.IdeaStatusId = -1 and fact.K12DemographicId = -1
+							select @sql=@sql+' and fact.RaceId = -1 and fact.IdeaPartBStatusId = -1 and fact.K12DemographicId = -1
 						'
 					END
 					ELSE
@@ -403,13 +403,13 @@ BEGIN
 						if @categorySetCode = 'csa'
 							select @sql=@sql+' and fact.RaceId <> -1 '
 						if @categorySetCode = 'csb'
-							select @sql=@sql+' and fact.IdeaStatusId <> -1 '
+							select @sql=@sql+' and fact.IdeaPartBStatusId <> -1 '
 						if @categorySetCode = 'csc'
 							select @sql=@sql+' and fact.K12DemographicId <> -1 '
 						if @categorySetCode = 'csd'
 							select @sql=@sql+' and fact.EcoDisStatusId <> -1 '
 						if @categorySetCode = 'tot'
-							select @sql=@sql+' and fact.RaceId = -1 and fact.IdeaStatusId = -1 and fact.K12DemographicId = -1
+							select @sql=@sql+' and fact.RaceId = -1 and fact.IdeaPartBStatusId = -1 and fact.K12DemographicId = -1
 						'
 					END
 				end

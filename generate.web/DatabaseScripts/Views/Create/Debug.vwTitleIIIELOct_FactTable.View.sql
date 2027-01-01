@@ -43,7 +43,7 @@ AS
 	LEFT JOIN 	RDS.DimLanguages						Languages	ON Fact.LanguageId					= Languages.DimLanguageId			
 	LEFT JOIN	RDS.DimRaces							Races		ON Fact.RaceId						= Races.DimRaceId
 	LEFT JOIN	RDS.DimGradeLevels						Grades		ON Fact.GradeLevelId				= Grades.DimGradeLevelId
-	LEFT JOIN	RDS.DimIdeaStatuses						Idea		ON Fact.IdeaStatusId				= Idea.DimIdeaStatusId
+	LEFT JOIN	RDS.DimIdeaPartBStatuses				Idea		ON Fact.IdeaPartBStatusId			= Idea.DimIdeaPartBStatusId
 	
 	WHERE 1 = 1
 	--2 ways to select by SchoolYear, use 1 or the other, not both

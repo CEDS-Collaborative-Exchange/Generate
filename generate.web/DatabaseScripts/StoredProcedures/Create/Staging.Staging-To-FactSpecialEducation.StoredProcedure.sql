@@ -16,9 +16,9 @@ BEGIN
 	SELECT v.* INTO #vwDimK12Demographics FROM RDS.vwDimK12Demographics v JOIN #SchoolYears t ON v.SchoolYear = t.SchoolYear
 	CREATE INDEX IX_vwDimK12Demographics ON #vwDimK12Demographics(SchoolYear, SexMap) INCLUDE (SexCode)
 
-	IF OBJECT_ID(N'tempdb..#vwDimIdeaStatuses') IS NOT NULL DROP TABLE #vwDimIdeaStatuses
-	SELECT v.* INTO #vwDimIdeaStatuses FROM RDS.vwDimIdeaStatuses v JOIN #SchoolYears t ON v.SchoolYear = t.SchoolYear
-	CREATE INDEX IX_vwDimIdeaStatuses ON #vwDimIdeaStatuses(SchoolYear, IdeaIndicatorMap, IdeaEducationalEnvironmentForEarlyChildhoodMap, IdeaEducationalEnvironmentForSchoolAgeMap, SpecialEducationExitReasonMap) INCLUDE (IdeaEducationalEnvironmentForEarlyChildhoodCode, IdeaEducationalEnvironmentForSchoolAgeCode, SpecialEducationExitReasonCode)
+	IF OBJECT_ID(N'tempdb..#vwDimIdeaPartBStatuses') IS NOT NULL DROP TABLE #vwDimIdeaPartBStatuses
+	SELECT v.* INTO #vwDimIdeaPartBStatuses FROM RDS.vwDimIdeaPartBStatuses v JOIN #SchoolYears t ON v.SchoolYear = t.SchoolYear
+	CREATE INDEX IX_vwDimIdeaPartBStatuses ON #vwDimIdeaPartBStatuses(SchoolYear, IdeaIndicatorMap, IdeaEducationalEnvironmentForEarlyChildhoodMap, IdeaEducationalEnvironmentForSchoolAgeMap, SpecialEducationExitReasonMap) INCLUDE (IdeaEducationalEnvironmentForEarlyChildhoodCode, IdeaEducationalEnvironmentForSchoolAgeCode, SpecialEducationExitReasonCode)
 
 	IF OBJECT_ID(N'tempdb..#vwDimEnglishLearnerStatuses') IS NOT NULL DROP TABLE #vwDimEnglishLearnerStatuses
 	SELECT v.* INTO #vwDimEnglishLearnerStatuses FROM RDS.vwDimEnglishLearnerStatuses v JOIN #SchoolYears t ON v.SchoolYear = t.SchoolYear
@@ -109,7 +109,7 @@ BEGIN
 			, [EligibilityEvaluationDateReevaluationId]				INT NULL
 			, [FosterCareStatusId]									INT NULL
 			, [HomelessnessStatusId]								INT NULL
-			, [IdeaStatusId]										INT NULL
+			, [IdeaPartBStatusId]									INT NULL
 			, [ImmigrantStatusId]									INT NULL
 			, [IndividualizedProgramStatusId]						INT NULL
 			, [IndividualizedProgramServicePlanDateId]				INT NULL
@@ -429,7 +429,7 @@ BEGIN
 		AND ISNULL(sd.DisabilityDeterminationSourceType, 'MISSING')				= ISNULL(rdds.DisabilityDeterminationSourceTypeMap, rdds.DisabilityDeterminationSourceTypeCode)
 
 	UPDATE #Facts
-	SET  IdeaStatusId	= rdis.DimIdeaStatusId
+	SET  IdeaPartBStatusId	= rdis.DimIdeaPartBStatusId
 	FROM #Facts f
 	JOIN Staging.K12Enrollment ske
 		ON f.StagingId	= ske.Id
@@ -454,7 +454,7 @@ BEGIN
 		--AND ISNULL(ske.LeaIdentifierSeaIndividualizedEducationProgram, '')	= ISNULL(sppse.LeaIdentifierSeaIndividualizedEducationProgram, '')
 		AND ISNULL(ske.SchoolIdentifierSea, '')									= ISNULL(sppse.SchoolIdentifierSea, '')
 		AND ISNULL(ske.StudentIdentifierState, '')								= ISNULL(sppse.StudentIdentifierState, '')
-	JOIN #vwDimIdeaStatuses rdis
+	JOIN #vwDimIdeaPartBStatuses rdis
 		ON ske.SchoolYear = rdis.SchoolYear
 		AND ISNULL(CAST(sps.IDEAIndicator AS SMALLINT), -1)						= rdis.IdeaIndicatorMap
 		AND ISNULL(sppse.IDEAEducationalEnvironmentForEarlyChildhood, 'MISSING')= ISNULL(rdis.IdeaEducationalEnvironmentForEarlyChildhoodMap, rdis.IdeaEducationalEnvironmentForEarlyChildhoodCode)
@@ -572,59 +572,59 @@ BEGIN
 
 	--ALTER INDEX ALL ON RDS.FactSpecialEducation DISABLE;
 
-	INSERT INTO [RDS].[FactSpecialEducation]	
-				(
-					SchoolYearId
-					, DataCollectionId
-					, CountDateId
-					, SeaId
-					, IeuId
-					, LeaAccountabilityId
-					, LeaAttendanceId
-					, LeaFundingId
-					, LeaGraduationId
-					, LeaIndividualizedEducationProgramId
-					, K12SchoolId
-					, ResponsibleSchoolTypeId
-					, K12StudentId
-					, EnrollmentEntryDateId
-					, EnrollmentExitDateId
-					, ConsentToEvaluationDateId
-					, ChildOutcomeSummaryBaselineId
-					, ChildOutcomeSummaryAtExitId
-					, ChildOutcomeSummaryDateBaselineId
-					, ChildOutcomeSummaryDateAtExitId
-					, DisabilityStatusId
-					, CteStatusId
-					, EconomicallyDisadvantagedStatusId
-					, EnglishLearnerStatusId
-					, EntryGradeLevelId
-					, EligibilityEvaluationDateInitialId
-					, EligibilityEvaluationDateReevaluationId
-					, FosterCareStatusId
-					, HomelessnessStatusId
-					, IdeaStatusId
-					, ImmigrantStatusId
-					, IndividualizedProgramStatusId
-					, IndividualizedProgramServicePlanDateId
-					, IndividualizedProgramServicePlanReevaluationDateId
-					, IndividualizedProgramServicePlanExitDateId
-					, IndividualizedProgramDateId
-					, K12EnrollmentStatusId
-					, K12DemographicId
-					, MigrantStatusId
-					, MilitaryStatusId
-					, NOrDStatusId
-					, ProgramParticipationStartDateId
-					, PrimaryDisabilityTypeId
-					, SecondaryDisabilityTypeId
-					, SpecialEducationServicesExitDateId
-					, TitleIIIStatusId
-					, FullTimeEquivalency
-					, SpecialEducationFTE
-					, StudentCount
-				)
-SELECT		  ISNULL([SchoolYearId]											, -1)
+	INSERT INTO [RDS].[FactSpecialEducation] (
+			SchoolYearId
+			, DataCollectionId
+			, CountDateId
+			, SeaId
+			, IeuId
+			, LeaAccountabilityId
+			, LeaAttendanceId
+			, LeaFundingId
+			, LeaGraduationId
+			, LeaIndividualizedEducationProgramId
+			, K12SchoolId
+			, ResponsibleSchoolTypeId
+			, K12StudentId
+			, EnrollmentEntryDateId
+			, EnrollmentExitDateId
+			, ConsentToEvaluationDateId
+			, ChildOutcomeSummaryBaselineId
+			, ChildOutcomeSummaryAtExitId
+			, ChildOutcomeSummaryDateBaselineId
+			, ChildOutcomeSummaryDateAtExitId
+			, DisabilityStatusId
+			, CteStatusId
+			, EconomicallyDisadvantagedStatusId
+			, EnglishLearnerStatusId
+			, EntryGradeLevelId
+			, EligibilityEvaluationDateInitialId
+			, EligibilityEvaluationDateReevaluationId
+			, FosterCareStatusId
+			, HomelessnessStatusId
+			, IdeaPartBStatusId
+			, ImmigrantStatusId
+			, IndividualizedProgramStatusId
+			, IndividualizedProgramServicePlanDateId
+			, IndividualizedProgramServicePlanReevaluationDateId
+			, IndividualizedProgramServicePlanExitDateId
+			, IndividualizedProgramDateId
+			, K12EnrollmentStatusId
+			, K12DemographicId
+			, MigrantStatusId
+			, MilitaryStatusId
+			, NOrDStatusId
+			, ProgramParticipationStartDateId
+			, PrimaryDisabilityTypeId
+			, SecondaryDisabilityTypeId
+			, SpecialEducationServicesExitDateId
+			, TitleIIIStatusId
+			, FullTimeEquivalency
+			, SpecialEducationFTE
+			, StudentCount
+		)
+	SELECT		  
+			ISNULL([SchoolYearId]											, -1)
 			, ISNULL([DataCollectionId]										, -1)
 			, ISNULL([CountDateId]											, -1)
 			, ISNULL([SeaId]												, -1)
@@ -653,7 +653,7 @@ SELECT		  ISNULL([SchoolYearId]											, -1)
 			, ISNULL([EligibilityEvaluationDateReevaluationId]				, -1)
 			, ISNULL([FosterCareStatusId]									, -1)
 			, ISNULL([HomelessnessStatusId]									, -1)
-			, ISNULL([IdeaStatusId]											, -1)
+			, ISNULL([IdeaPartBStatusId]									, -1)
 			, ISNULL([ImmigrantStatusId]									, -1)
 			, ISNULL([IndividualizedProgramStatusId]						, -1)
 			, ISNULL([IndividualizedProgramServicePlanDateId]				, -1)
@@ -679,7 +679,7 @@ SELECT		  ISNULL([SchoolYearId]											, -1)
 
 	IF OBJECT_ID(N'tempdb..#SchoolYears') IS NOT NULL DROP TABLE #SchoolYears
 	IF OBJECT_ID(N'tempdb..#vwDimK12Demographics') IS NOT NULL DROP TABLE #vwDimK12Demographics
-	IF OBJECT_ID(N'tempdb..#vwDimIdeaStatuses') IS NOT NULL DROP TABLE #vwDimIdeaStatuses
+	IF OBJECT_ID(N'tempdb..#vwDimIdeaPartBStatuses') IS NOT NULL DROP TABLE #vwDimIdeaPartBStatuses
 	IF OBJECT_ID(N'tempdb..#vwDimEnglishLearnerStatuses') IS NOT NULL DROP TABLE #vwDimEnglishLearnerStatuses
 	IF OBJECT_ID(N'tempdb..#vwDimGradeLevels') IS NOT NULL DROP TABLE #vwDimGradeLevels
 	IF OBJECT_ID(N'tempdb..#vwDimHomelessnessStatuses') IS NOT NULL DROP TABLE #vwDimHomelessnessStatuses

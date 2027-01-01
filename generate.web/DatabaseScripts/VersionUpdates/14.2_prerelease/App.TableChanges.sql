@@ -26,3 +26,7 @@
     and s.NewGenerateVersion = '14.0'
     and s.ChangeType = 'RenameColumn'
 
+--update the dimension table name for the Part C changes
+    update App.DimensionTables
+    set DimensionTableName = 'DimIdeaPartBStatuses'
+    where DimensionTableName = 'DimIdeaStatuses'

@@ -161,11 +161,11 @@ BEGIN
 			, IdeaEducationalEnvironmentForSchoolAgeCode
 			, ProgramParticipationStartDate
 			, ProgramParticipationExitDate
-			, rvdis.DimIdeaStatusId
+			, rvdis.DimIdeaPartBStatusId
 			, sppse.SchoolYear
 		INTO #tempIdeaStatus
 		FROM Staging.ProgramParticipationSpecialEducation sppse
-		INNER JOIN RDS.vwDimIdeaStatuses rvdis
+		INNER JOIN RDS.vwDimIdeaPartBStatuses rvdis
 			ON sppse.SchoolYear = @SchoolYear
 			AND ISNULL(CAST(sppse.IDEAIndicator AS SMALLINT), -1) = ISNULL(rvdis.IdeaIndicatorMap, -1)
 			AND rvdis.SpecialEducationExitReasonCode = 'MISSING'
@@ -396,7 +396,7 @@ BEGIN
 			, EconomicallyDisadvantagedStatusId				int null	
 			, EnglishLearnerStatusId						int null	
 			, FosterCareStatusId							int null	
-			, IdeaStatusId									int null	
+			, IdeaPartBStatusId								int null	
 			, ImmigrantStatusId								int null	
 			, K12DemographicId								int null	
 			, MigrantStatusId								int null	
@@ -439,7 +439,7 @@ BEGIN
 			, ISNULL(ecoDisStatus.DimEconomicallyDisadvantagedStatusId, -1)	EconomicallyDisadvantagedStatusId		
 			, ISNULL(el.DimEnglishLearnerStatusId, -1)						EnglishLearnerStatusId				
 			, ISNULL(foster.DimFosterCareStatusId, -1)						FosterCareStatusId					
-			, ISNULL(idea.DimIdeaStatusId, -1)								IdeaStatusId							
+			, ISNULL(idea.DimIdeaPartBStatusId, -1)							IdeaPartBStatusId
 			, -1															ImmigrantStatusId						
 			, ISNULL(rdkd.DimK12DemographicId, -1)							K12DemographicId						
 			, ISNULL(migrant.DimMigrantStatusId, -1)						MigrantStatusId						
@@ -504,7 +504,6 @@ BEGIN
 				AND sar.AssessmentIdentifier 										= rdaa.AssessmentIdentifier
 				AND ISNULL(sar.AssessmentFamilyTitle, '') 							= ISNULL(rdaa.AssessmentAdministrationAssessmentFamily, '')
 				AND ISNULL(sar.AssessmentAdministrationStartDate, '1900-01-01') 	= ISNULL(rdaa.AssessmentAdministrationStartDate, '1900-01-01')
-				AND ISNULL(sar.AssessmentAdministrationFinishDate, '1900-01-01') 	= ISNULL(rdaa.AssessmentAdministrationFinishDate, '1900-01-01')
 			LEFT JOIN Staging.SourceSystemReferenceData ssrd
 				ON ssrd.tablename = 'AssessmentPerformanceLevel_Identifier'
 				AND ssrd.InputCode = ISNULL(sar.AssessmentPerformanceLevelIdentifier, '')
@@ -752,7 +751,7 @@ BEGIN
 			, [EconomicallyDisadvantagedStatusId]
 			, [EnglishLearnerStatusId]	
 			, [FosterCareStatusId]			
-			, [IdeaStatusId]				
+			, [IdeaPartBStatusId]				
 			, [ImmigrantStatusId]
 			, [K12DemographicId]
 			, [MigrantStatusId]
@@ -793,7 +792,7 @@ BEGIN
 			, [EconomicallyDisadvantagedStatusId]
 			, [EnglishLearnerStatusId]	
 			, [FosterCareStatusId]			
-			, [IdeaStatusId]				
+			, [IdeaPartBStatusId]				
 			, [ImmigrantStatusId]
 			, [K12DemographicId]
 			, [MigrantStatusId]

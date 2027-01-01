@@ -21,7 +21,7 @@ CREATE VIEW [RDS].[vwAccessibleEducationMaterialAssignments]
    , rfaema.EntryGradeLevelId
    , rfaema.FosterCareStatusId
    , rfaema.HomelessnessStatusId
-   , rfaema.IdeaStatusId
+   , rfaema.IdeaPartBStatusId
    , rfaema.ImmigrantStatusId
    , rfaema.K12CourseId
    , rfaema.K12DemographicId

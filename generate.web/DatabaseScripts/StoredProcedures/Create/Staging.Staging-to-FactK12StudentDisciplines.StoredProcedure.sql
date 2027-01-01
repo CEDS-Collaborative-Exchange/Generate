@@ -78,7 +78,7 @@ BEGIN
 		
 		SELECT *
 		INTO #vwIdeaStatuses
-		FROM RDS.vwDimIdeaStatuses
+		FROM RDS.vwDimIdeaPartBStatuses
 		WHERE SchoolYear = @SchoolYear
 
 		--1/12/2024
@@ -197,7 +197,7 @@ BEGIN
 			, K12DemographicId         						int null
 			, DisciplineId 									int null
 			, FactTypeId        							int null
-			, IdeaStatusId     								int null
+			, IdeaPartBStatusId  							int null
 			, K12SchoolId      								int null
 			, K12Student_CurrentId							int null
 			, DisciplineCount               				int null
@@ -239,13 +239,13 @@ BEGIN
 			, ISNULL(rdkd.DimK12DemographicId, -1)							K12DemographicId
 			, ISNULL(rddisc.DimDisciplineStatusId, -1)						DisciplineId
 			, @FactTypeId													FactTypeId
-			, ISNULL(rdis.DimIdeaStatusId, -1)								IdeaStatusId
+			, ISNULL(rdis.DimIdeaPartBStatusId, -1)							IdeaPartBStatusId
 			, ISNULL(rdksch.DimK12SchoolId, -1)								K12SchoolId
 			, ISNULL(rdpc.DimPersonId, -1)									K12Student_CurrentId
 			, 1																DisciplineCount
 			, ISNULL(rdf.DimFirearmId, -1)									FirearmId
 			, ISNULL(rgls.DimGradeLevelId, -1)								GradeLevelId
-			, -1															CteStatusId
+			, -1															CTEStatusId
 			, ISNULL(rdl.DimLeaID, -1)										LeaId
 			, ISNULL(rdr.DimRaceId, -1)										RaceId
 			, ISNULL(rds.DimSeaId, -1)										SeaId
@@ -512,7 +512,7 @@ BEGIN
 			, FosterCareStatusId
 			, GradeLevelId
 			, HomelessnessStatusId
-			, IdeaStatusId
+			, IdeaPartBStatusId
 			, ImmigrantStatusId
 			, IncidentIdentifier
 			, IncidentStatusId
@@ -551,7 +551,7 @@ BEGIN
 			, FosterCareStatusId
 			, GradeLevelId
 			, HomelessnessStatusId
-			, IdeaStatusId
+			, IdeaPartBStatusId
 			, ImmigrantStatusId
 			, IncidentIdentifier
 			, IncidentStatusId

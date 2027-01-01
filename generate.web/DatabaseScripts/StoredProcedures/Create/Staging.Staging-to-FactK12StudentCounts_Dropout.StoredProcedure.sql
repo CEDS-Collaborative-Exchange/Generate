@@ -252,7 +252,7 @@ BEGIN
 			, LEAId									int null
 			, K12SchoolId							int null
 			, K12Student_CurrentId					int null
-			, IdeaStatusId							int null
+			, IdeaPartBStatusId						int null
 			, DisabilityStatusId					int null
 			, LanguageId							int null
 			, MigrantStatusId						int null
@@ -290,7 +290,7 @@ BEGIN
 			, ISNULL(rdl.DimLeaID, -1)									LEAId									
 			, ISNULL(rdksch.DimK12SchoolId, -1)							K12SchoolId							
 			, ISNULL(rdpc.DimPersonId, -1)								K12Student_CurrentId					
-			, ISNULL(rdis.DimIdeaStatusId, -1)							IdeaStatusId							
+			, ISNULL(rdis.DimIdeaPartBStatusId, -1)						IdeaPartBStatusId							
 			, ISNULL(rdds.DimDisabilityStatusId, -1)					DisabilityStatusId							
 			, -1														LanguageId							
 			, ISNULL(rdms.DimMigrantStatusId, -1) 						MigrantStatusId						
@@ -389,7 +389,7 @@ BEGIN
 		LEFT JOIN #vwHomelessnessStatuses rdhs
 			ON ISNULL(CAST(hmStatus.HomelessnessStatus AS SMALLINT), -1) = ISNULL(CAST(rdhs.HomelessnessStatusMap AS SMALLINT), -1)
 	--idea disability (RDS)
-		LEFT JOIN RDS.vwDimIdeaStatuses rdis
+		LEFT JOIN RDS.vwDimIdeaPartBStatuses rdis
 			ON ske.SchoolYear = rdis.SchoolYear
 			AND ISNULL(CAST(idea.IDEAIndicator AS SMALLINT), -1) = ISNULL(rdis.IdeaIndicatorMap, -1)
 			AND rdis.IdeaEducationalEnvironmentForSchoolAgeCode = 'MISSING'
@@ -498,7 +498,7 @@ BEGIN
 			, [LEAId]
 			, [K12SchoolId]
 			, [K12Student_CurrentId]
-			, [IdeaStatusId]
+			, [IdeaPartBStatusId]
 			, [DisabilityStatusId]
 			, [LanguageId]
 			, [MigrantStatusId]
@@ -532,7 +532,7 @@ BEGIN
 			, [LEAId]
 			, [K12SchoolId]
 			, [K12Student_CurrentId]
-			, [IdeaStatusId]
+			, [IdeaPartBStatusId]
 			, [DisabilityStatusId]
 			, [LanguageId]
 			, [MigrantStatusId]
